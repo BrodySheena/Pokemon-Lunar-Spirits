@@ -1,0 +1,2 @@
+# Count this project as JavaScript on GitHub; the HTML pages only hold markup and embedded art
+*.html linguist-detectable=false
