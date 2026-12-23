@@ -1,0 +1,54 @@
+// ---- The player's name ----
+const myName = () => (G && (G.name || title(HEROES[(G.hero || { who: 0 }).who].name))) || '';
+// Resolves to the typed name, or null to go back. Works with a keyboard, a mouse or touch.
+const pickName = hero => new Promise(done => {
+  const MAX = 10, spare = title(HEROES[hero.who].name), rows = ['ABCDEFGHIJ', 'KLMNOPQRST', "UVWXYZ-'. ", '0123456789'], ok = /^[A-Za-z0-9 .'\-]$/;
+  const keys = rows.flatMap((r, j) => [...r].map((ch, i) => ({ ch, x: 91 + i * 22, y: 73 + j * 19, w: 20, h: 17 })));
+  const back = { x: 8, y: 154, w: 58, h: 17 }, caps = { x: 91, y: 154, w: 42, h: 17 }, del = { x: 137, y: 154, w: 52, h: 17 }, go = { x: 197, y: 154, w: 114, h: 17 }; let name = '', big = true;
+  const end = v => { closeModal(m); Sound.sfx(v ? 'up' : 'ok'); done(v); }, put = ch => { if (name.length >= MAX || (ch === ' ' && (!name || name.endsWith(' ')))) return Sound.sfx('no'); name += ch; big = ch === ' '; Sound.sfx('ok'); }, erase = () => { if (!name) return; name = name.slice(0, -1); big = !name; Sound.sfx('ok'); }, show = ch => big ? ch : ch.toLowerCase(), finish = () => end(name.trim() || spare);
+  const m = {
+    draw(c) {
+      const t = performance.now(); backdrop(c, t, 'WHAT IS YOUR NAME?', 'Type it, or click the letters'); panel(c, 8, 28, 76, 118); c.fillStyle = '#e9dfcb'; pxr(c, 13, 33, 66, 108, 1); c.fillStyle = '#dccfb6'; for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) if ((i + j) % 2) c.fillRect(13 + i * 11, 33 + j * 12, 11, 12);
+      c.fillStyle = 'rgba(60,30,60,.3)'; pxe(c, 46, 132, 19, 4); c.drawImage(personPic(heroLook(hero), 'down', 1 + Math.floor(t / 130) % 8), 22, 50, 48, 84);
+      panel(c, 91, 28, 220, 38); for (let i = 0; i < MAX; i++) { const x = 101 + i * 20.5, at = i === name.length; c.fillStyle = at && t % 800 < 480 ? '#c93440' : '#cdbfa6'; c.fillRect(Math.round(x), 57, 16, 2); const ch = name[i] || (!name && spare[i]); if (ch) label(c, ch, x + 8 - textW(ch) * 1.5, 37, name ? '#2b2738' : '#d8ccb6', 3, name ? '#dcd4c6' : null); }
+      for (const k of keys) button(c, k, '', inside(k, ...ptr), 'light'), label(c, k.ch === ' ' ? '_' : show(k.ch), k.x + 10 - textW(k.ch === ' ' ? '_' : show(k.ch)) * .75, k.y + 3.5 + (pressed && inside(k, ...ptr) ? 1 : 0), '#3a3248', 1.5, null);
+      button(c, back, 'BACK', inside(back, ...ptr), 'dark'); button(c, caps, 'SHIFT', inside(caps, ...ptr), 'dark'); button(c, del, 'DELETE', inside(del, ...ptr), 'blue'); button(c, go, name.trim() ? 'THAT IS ME!' : `Use ${spare}`, inside(go, ...ptr));
+    },
+    type(e) { if (e.metaKey || e.ctrlKey || e.altKey) return false; if (e.key === 'Enter') { if (!e.repeat) finish(); } else if (e.key === 'Escape') end(null); else if (e.key === 'Backspace') erase(); else if (ok.test(e.key)) put(e.key); else return false; return true; },
+    key(k) { if (k === 'back') end(null); }, move() {}, over: (x, y) => [...keys, back, caps, del, go].some(b => inside(b, x, y)),
+    click(x, y) { const k = keys.find(b => inside(b, x, y)); if (k) put(show(k.ch)); if (inside(back, x, y)) end(null); if (inside(caps, x, y)) { big = !big; Sound.sfx('ok'); } if (inside(del, x, y)) erase(); if (inside(go, x, y)) finish(); },
+  };
+  modals.push(m);
+});
+
+// ---- Goals: what to do next, and a marker that leads the way ----
+function goal() {
+  const F = G.flags, at = (s, map, x, y) => ({ s, map, x, y }), park = ['town', 'park'].includes(G.map), hp = G.party.reduce((n, m) => n + m.hp, 0), full = G.party.reduce((n, m) => n + maxHp(m), 0);
+  if (!G.party.length) return !F.gran ? at('TALK TO GRANDMA', 'home', 6, 4) : F.prof ? at('CHOOSE YOUR FIRST SPIRIT', 'lab', 8, 4) : F.hunt ? at('FIND THE PROFESSOR AT THE LAKE PAVILION', 'town', 6, 22) : at('MEET PROFESSOR BONSAI IN HIS LAB', 'lab', 13, 7);
+  if (park && hp < full * .35) return at('YOUR SPIRITS ARE HURT! VISIT THE CLINIC', 'clinic', 7, 3);
+  if (!F.w1) return at(G.map === 'park' ? 'BEAT KEEPER MEI FOR THE GREEN FLAME' : 'GO EAST TO LYCHEE PARK', 'park', 15, 4);
+  if (!F.w2) return at('BEAT KEEPER BO FOR THE SILVER FLAME', 'park', 24, 9);
+  if (!F.w3) return at('BEAT KEEPER DRUM FOR THE RED FLAME', 'park', 34, 11);
+  if (!F.w4) return at(G.map === 'bay' ? 'BEAT DIVER JUN' : 'GO THROUGH THE BAY GATE', 'bay', 20, 7);
+  if (!F.won) return at('WAKE NIAN ON THE PLAZA', 'bay', 30, 8);
+  return at(`FILL YOUR SPIRIT DEX: ${Object.keys(G.owned).filter(k => k !== 'nian').length} OF 23`);
+}
+// The next spot to head for: the target itself, or the door or road that leads towards it
+function waypoint(g) {
+  if (!g.map) return null; if (g.map === G.map) return { x: g.x, y: g.y, up: g.map === 'bay' && g.x === 30 ? 44 : 14 };
+  const q = [[G.map, null]], seen = new Set([G.map]);
+  for (const [id, first] of q) { const M = MAPS[id], ways = [...M.b.filter(b => b.to).map(b => [b.to[0], { x: b.x + b.door, y: b.y + b.h - 1, up: 3 }]), ...Object.entries(M.exits).map(([k, e]) => { const [x, y] = k.split(',').map(Number); return [e[0], { x, y, up: 4 }]; })]; for (const [to, w] of ways) { if (seen.has(to)) continue; seen.add(to); if (to === g.map) return first || w; q.push([to, first || w]); } }
+  return null;
+}
+const POINTER = { down: ['.#######.', '#OOOOOOO#', '#oOOOOOo#', '.#oOOOo#.', '..#oOo#..', '...#o#...', '....#....'] };
+POINTER.up = [...POINTER.down].reverse(); POINTER.right = Array.from({ length: 9 }, (_, y) => POINTER.down.map(r => r[y]).join('')); POINTER.left = POINTER.right.map(r => [...r].reverse().join(''));
+let lastGoal = '', fresh = 0;
+function watchGoal(dt) { const s = goal().s; fresh = Math.max(0, fresh - dt); if (s !== lastGoal && !busy) { if (lastGoal) { fresh = 4200; Sound.sfx('up'); } lastGoal = s; } }
+function drawGoal(c, ox, oy, t) {
+  const g = goal(), w = waypoint(g), hop = Math.floor(Math.abs(Math.sin(t / 260)) * 4), KEY = { '#': '#5a1a24', O: '#ffd45a', o: '#f09a2c' };
+  if (w) {
+    const x = w.x * 16 + 8 - ox, y = w.y * 16 - w.up - oy, on = x > 8 && x < 312 && y > 6 && y < 176;
+    if (on) bits(c, POINTER.down, x - 4.5, y - 8 - hop, KEY); else { const dx = x - 160, dy = y - 90, k = Math.min(146 / Math.abs(dx || 1), 62 / Math.abs(dy || 1)), side = Math.abs(dx) / 146 > Math.abs(dy) / 62, d = side ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up', [a, b] = DIRS[d]; bits(c, POINTER[d], 160 + dx * k - 4 + a * (hop - 4), 92 + dy * k - 4 + b * (hop - 4), KEY); }
+  }
+  if (banner) return; const tag = fresh ? 'NEW GOAL' : 'GOAL', a = textW(tag) + 10, W = a + textW(g.s) + 14, flash = fresh && Math.floor(t / 200) % 2; panel(c, 4, 4, W, 17); c.fillStyle = flash ? '#f0a02c' : '#c93440'; pxr(c, 7, 7, a, 11, 1); label(c, tag, 12, 10, '#ffffff', 1, 'rgba(24,8,30,.45)'); text(c, g.s, a + 11, 10, '#ffffff');
+}

@@ -52,9 +52,7 @@ for (const id in DRAW) {
 }
 
 // The 23 spirits are pictures. One picture pixel is the same real size for all of them.
-const TITLE_ART = new Image();
-const titleReady = new Promise(done => { TITLE_ART.onload = TITLE_ART.onerror = done; TITLE_ART.src = 'assets/title.jpg'; });
-const artReady = Promise.all([titleReady, ...DEX.map(d => new Promise(done => {
+const artReady = Promise.all([document.fonts.load('40px Shen'), ...DEX.map(d => new Promise(done => {
   const i = new Image(); i.onload = () => {
     const r = canvasOf(i.width, i.height), l = canvasOf(i.width, i.height), x = l.getContext('2d');
     r.getContext('2d').drawImage(i, 0, 0); x.scale(-1, 1); x.drawImage(i, -i.width, 0); SPR[d.id] = { r, l }; done();
@@ -63,22 +61,7 @@ const artReady = Promise.all([titleReady, ...DEX.map(d => new Promise(done => {
 // Later stages are always drawn bigger; whole-number scaling keeps the pixels crisp.
 function monSize(id) { const i = SPR[id].r, k = id === 'nian' ? 2.5 : i.height < 60 ? 1 : i.height < 90 ? .75 : .5; return [i.width * k, i.height * k]; }
 function drawMon(c, id, side, cx, feet, zoom = 1) { const [w, h] = monSize(id); c.drawImage(SPR[id][side], Math.round(cx - w * zoom / 2), Math.round(feet - h * zoom), w * zoom, h * zoom); }
-function drawFit(c, id, x, y, box) { const i = SPR[id].r, k = Math.min(box / i.width, box / i.height, 1); c.drawImage(i, x + (box - i.width * k) / 2, y + (box - i.height * k) / 2, i.width * k, i.height * k); }
-
-// People: 16x20, feet at the bottom of their tile
-function drawPerson(c, x, y, dir, step, look) {
-  const R = (a, b, w, h, col) => { c.fillStyle = col; c.fillRect(x + a, y - 4 + b, w, h); };
-  R(3, 18, 10, 2, 'rgba(0,0,0,.3)');
-  const a = step === 1 ? 1 : 0, b = step === 2 ? 1 : 0;
-  R(5, 15, 3, 4 - a, look.legs || '#2c2a50'); R(8, 15, 3, 4 - b, look.legs || '#2c2a50');
-  R(4, 9, 8, 7, look.coat); R(3, 10 + a, 1, 4, look.coat); R(12, 10 + b, 1, 4, look.coat);
-  R(4, 2, 8, 7, '#f0c49a');
-  R(3, 1, 10, 3, look.hair); R(4, 0, 8, 1, look.hair);
-  if (dir === 'up') R(3, 2, 10, 6, look.hair);
-  else if (dir === 'left') { R(8, 2, 5, 5, look.hair); R(5, 5, 1, 2, INK); }
-  else if (dir === 'right') { R(3, 2, 5, 5, look.hair); R(10, 5, 1, 2, INK); }
-  else { R(3, 3, 1, 4, look.hair); R(12, 3, 1, 4, look.hair); R(6, 5, 1, 2, INK); R(9, 5, 1, 2, INK); R(7, 9, 2, 6, GOLD); }
-}
+function drawFit(c, id, x, y, box) { const i = SPR[id].r, z = Math.min(box / i.width, box / i.height, 1), k = z >= .25 ? Math.floor(z * 4) / 4 : z, q = v => Math.round(v * 4) / 4; c.drawImage(i, q(x + (box - i.width * k) / 2), q(y + (box - i.height * k) / 2), q(i.width * k), q(i.height * k)); }
 
 // Tiles
 const TILES = {};

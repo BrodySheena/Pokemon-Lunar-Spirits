@@ -56,21 +56,22 @@ async function useItem(k) {
   const it = ITEMS[k], i = await pickMon(G.party, it.name); if (i < 0) return false;
   const m = G.party[i], full = maxHp(m);
   if (it.revive ? m.hp > 0 : (m.hp <= 0 || m.hp >= full)) { Sound.sfx('no'); await say('THAT WOULD NOT HELP RIGHT NOW.'); return false; }
-  G.bag[k]--; m.hp = it.revive ? Math.ceil(full / 2) : Math.min(full, m.hp + it.heal); Sound.sfx('heal');
+  G.bag[k]--; m.hp = it.revive ? Math.ceil(full * it.revive) : Math.min(full, m.hp + it.heal); Sound.sfx('heal');
   await say(`${nameOf(m)} FEELS BETTER.`); return true;
 }
 
+const gifts = () => Object.keys(ITEMS).filter(k => ITEMS[k].bond && G.bag[k]);
 async function playerAction(opts) {
   while (true) {
-    const a = await choose(['FIGHT', 'ENVELOPE ' + G.bag.envelope, 'ITEM', 'SWAP', 'RUN'], { x: 236, y: 114, w: 80, cancel: false, start: B.cursor });
+    const a = await choose(['FIGHT', 'ENVELOPE ' + gifts().reduce((n, k) => n + G.bag[k], 0), 'ITEM', 'SWAP', 'RUN'], { x: 236, y: 114, w: 80, cancel: false, start: B.cursor });
     B.cursor = a;
     if (a === 0) {
       const ids = movesOf(B.me.m);
       const i = await choose(ids.map(k => MOVES[k].name), { x: 4, y: 122, w: 100, side: (n, c) => {
         const v = MOVES[ids[n]], x = matchup(v.el, SPECIES[B.foe.m.sp].types); panel(c, 104, 138, 130, 38);
-        text(c, v.el, 112, 145, ELEMENT_COLOR[v.el]); text(c, v.pow ? 'POWER ' + v.pow : { atk: 'ATTACK UP', def: 'DEFENSE UP', heal: 'HEAL 40%' }[v.fx], 150, 145, CREAM);
-        text(c, `QI COST ${v.cost}`, 112, 155, v.cost > B.me.qi ? '#ff5a48' : CREAM);
-        if (v.pow && x !== 1) text(c, x > 1 ? 'STRONG HERE' : 'WEAK HERE', 112, 165, x > 1 ? '#6fd36a' : '#ff8a70');
+        text(c, v.el, 112, 145, TYPE_CHIP[v.el]); text(c, v.pow ? 'POWER ' + v.pow : { atk: 'ATTACK UP', def: 'DEFENSE UP', heal: 'HEAL 40%' }[v.fx], 150, 145, CREAM);
+        text(c, `QI COST ${v.cost}`, 112, 155, v.cost > B.me.qi ? '#c02c2c' : CREAM);
+        if (v.pow && x !== 1) text(c, x > 1 ? 'STRONG HERE' : 'WEAK HERE', 112, 165, x > 1 ? '#2f8a3c' : '#c0483a');
       } });
       if (i < 0) continue;
       if (MOVES[ids[i]].cost > B.me.qi) { Sound.sfx('no'); await say('NOT ENOUGH QI. IT COMES BACK 2 PER TURN.'); continue; }
@@ -78,11 +79,12 @@ async function playerAction(opts) {
     }
     if (a === 1) {
       if (opts.name) { await say(opts.boss ? 'IT IS FAR TOO ANGRY FOR GIFTS.' : 'THAT SPIRIT ALREADY HAS A FRIEND.'); continue; }
-      if (!G.bag.envelope) { await say('YOU ARE OUT OF RED ENVELOPES.'); continue; }
-      return { offer: true };
+      const ids = gifts(); if (!ids.length) { await say('YOU ARE OUT OF ENVELOPES. THE SPIRIT STORE SELLS THEM.'); continue; }
+      const i = ids.length > 1 ? await choose(ids.map(k => `${ITEMS[k].name} X${G.bag[k]}`)) : 0; if (i < 0) continue;
+      return { offer: ids[i] };
     }
     if (a === 2) {
-      const ids = ['tea', 'candy'].filter(k => G.bag[k]); if (!ids.length) { await say('NO TEA OR CANDY LEFT.'); continue; }
+      const ids = Object.keys(ITEMS).filter(k => !ITEMS[k].bond && G.bag[k]); if (!ids.length) { await say('NO MEDICINE LEFT. THE SPIRIT STORE SELLS IT.'); continue; }
       const i = await choose(ids.map(k => `${ITEMS[k].name} X${G.bag[k]}`)); if (i < 0) continue;
       if (await useItem(ids[i])) return {}; continue;
     }
@@ -110,8 +112,8 @@ async function battle(team, opts = {}) {
     }
     if (act.swap) await sendOut(act.swap);
     if (act.offer) {
-      G.bag.envelope--; const f = B.foe.m, chance = SPECIES[f.sp].rate * (1.35 - f.hp / maxHp(f));
-      B.msg = `YOU OFFER ${nameOf(f)} A RED ENVELOPE...`; B.gift = 0; await sleep(1500); B.gift = null;
+      G.bag[act.offer]--; const f = B.foe.m, chance = SPECIES[f.sp].rate * (1.35 - f.hp / maxHp(f)) * ITEMS[act.offer].bond;
+      B.msg = `YOU OFFER ${nameOf(f)} A ${ITEMS[act.offer].name}...`; B.gift = 0; B.giftItem = act.offer; await sleep(1500); B.gift = null;
       if (Math.random() < chance) {
         Sound.sfx('up'); await say(`${nameOf(f)} ACCEPTED! IT WANTS TO COME ALONG.`);
         if (!receive(f)) await say('YOUR PARTY IS FULL, SO IT WENT TO GRANDMA\'S COURTYARD.');
@@ -151,10 +153,10 @@ function drawBattle(c, dt, t) {
     const s = Math.max(40, monSize(f.m.sp)[0]), x = (me ? 82 - slide : 238 + slide) + f.dx, y = 126 + Math.round(Math.sin(t / 400 + (me ? 0 : 2)) * 1.5);
     c.fillStyle = 'rgba(10,5,25,.4)'; c.fillRect(x - s * .4, 123, s * .8, 4);
     if (f.scale && !(f.flash && Math.floor(f.flash / 60) % 2)) drawMon(c, f.m.sp, me ? 'r' : 'l', x, y);
-    const hx = me ? 6 : 200, h = maxHp(f.m); panel(c, hx, 14, 114, 32);
-    text(c, nameOf(f.m), hx + 6, 19, '#ffffff'); text(c, 'LV' + f.m.lv, hx + 88, 19, GOLD); bar(c, hx + 6, 27, 66, f.shown / h, hpColor(f.shown / h)); text(c, `${Math.round(f.shown)}/${h}`, hx + 76, 27, CREAM);
-    for (let i = 0; i < 10; i++) { c.fillStyle = i < f.qi ? '#5ff0e0' : '#2a1a40'; c.fillRect(hx + 17 + i * 3, 36, 2, 3); } text(c, 'QI', hx + 6, 35, '#5ff0e0');
-    text(c, typeOf(f.m), hx + 108 - textW(typeOf(f.m)), 36, ELEMENT_COLOR[SPECIES[f.m.sp].types[0]]);
+    const hx = me ? 6 : 200, h = maxHp(f.m); panel(c, hx, 13, 114, 34);
+    text(c, nameOf(f.m), hx + 6, 19, '#ffffff'); text(c, 'LV' + f.m.lv, hx + 108 - textW('LV' + f.m.lv), 19, GOLD); bar(c, hx + 6, 27, 66, f.shown / h, hpColor(f.shown / h)); text(c, `${Math.round(f.shown)}/${h}`, hx + 75, 26, CREAM);
+    for (let i = 0; i < 10; i++) { c.fillStyle = i < f.qi ? '#2aa7b0' : '#d6cdbd'; c.fillRect(hx + 17 + i * 2.6, 37, 1.9, 3.5); } text(c, 'QI', hx + 6, 36, '#1f7f88');
+    chips(c, SPECIES[f.m.sp].types, hx + 109, 34.5);
   };
   one(B.foe, false); one(B.me, true);
   if (B.burst) {
@@ -164,7 +166,7 @@ function drawBattle(c, dt, t) {
   }
   if (B.gift != null) {
     B.gift += dt; const p = Math.min(1, B.gift / 600), x = 90 + 110 * p, y = 90 - Math.sin(p * 3.14) * 40 + (p === 1 ? Math.sin(B.gift / 90) * 2 : 0);
-    c.fillStyle = RED; c.fillRect(x, y, 10, 14); c.fillStyle = GOLD; c.fillRect(x + 1, y + 3, 8, 1); c.fillRect(x + 3, y + 5, 4, 4);
+    c.drawImage(icon(B.giftItem || 'envelope'), x - 9, y - 9, 18, 18);
   }
-  panel(c, 4, 138, 312, 38); wrap(B.msg, 216).forEach((l, i) => text(c, l, 12, 146 + i * 9, CREAM));
+  dialog(c, wrap(B.msg, 210 / BIG), '');
 }

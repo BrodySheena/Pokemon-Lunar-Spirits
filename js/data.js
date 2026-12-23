@@ -52,10 +52,16 @@ DEX.forEach((d, i) => {
 });
 SPECIES.nian = { name: 'NIAN', types: ['GROUND'], s: [120, 86, 78, 62], rate: 0, moves: [[1, 'bump'], [1, 'flour'], [1, 'spark'], [1, 'chisel']], info: 'THE BEAST OF THE OLD YEAR. IT ONLY EVER WANTED AN INVITATION.' };
 
+// bond: how much more likely a wild spirit is to accept   heal: HP restored   revive: share of HP a fainted spirit wakes with
 const ITEMS = {
-  envelope: { name: 'RED ENVELOPE', price: 20, info: 'OFFER IT TO A WILD SPIRIT TO BEFRIEND IT.' },
+  envelope: { name: 'RED ENVELOPE', price: 20, info: 'OFFER IT TO A WILD SPIRIT TO BEFRIEND IT.', bond: 1 },
+  gold:     { name: 'GOLD ENVELOPE', price: 60, info: 'A FINER GIFT. SPIRITS ACCEPT IT MORE OFTEN.', bond: 1.6 },
+  jade:     { name: 'JADE ENVELOPE', price: 140, info: 'THE FINEST GIFT. VERY HARD TO TURN DOWN.', bond: 2.5 },
   tea:      { name: 'HERBAL TEA', price: 25, info: 'RESTORES 30 HP.', heal: 30 },
-  candy:    { name: 'GINGER CANDY', price: 60, info: 'WAKES A FAINTED SPIRIT AT HALF HP.', revive: true },
+  tonic:    { name: 'BLUE TONIC', price: 55, info: 'RESTORES 80 HP.', heal: 80 },
+  balm:     { name: 'LOTUS BALM', price: 110, info: 'RESTORES ALL OF ONE SPIRIT\'S HP.', heal: 9999 },
+  candy:    { name: 'GINGER CANDY', price: 60, info: 'WAKES A FAINTED SPIRIT AT HALF HP.', revive: .5 },
+  ginseng:  { name: 'GINSENG ROOT', price: 130, info: 'WAKES A FAINTED SPIRIT AT FULL HP.', revive: 1 },
 };
 
 const rnd = n => Math.floor(Math.random() * n);
@@ -70,5 +76,5 @@ function matchup(el, types) { return types.reduce((x, k) => x * (STRONG[el].incl
 
 let G = null; // the save game
 function newGame() {
-  return { map: 'home', x: 4, y: 5, dir: 'down', party: [], yard: [], bag: { envelope: 0, tea: 0, candy: 0 }, money: 100, flags: {}, seen: {}, owned: {} };
+  return { map: 'home', x: 7, y: 5, dir: 'down', party: [], yard: [], bag: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), money: 100, flags: {}, seen: {}, owned: {} };
 }

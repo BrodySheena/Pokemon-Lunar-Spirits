@@ -4,42 +4,58 @@ function put(t, ch, ...pts) { for (const [x, y] of pts) t[y][x] = ch; }
 function room(w, h) { const t = grid(w, h, 'f'); area(t, 0, 0, w, 2, 'w'); area(t, 0, 0, 1, h, 'w'); area(t, w - 1, 0, 1, h, 'w'); area(t, 0, h - 1, w, 1, 'w'); return t; }
 
 const LOOK = {
-  hero: { coat: RED, hair: '#2a1a30' }, granny: { coat: '#7c3fa8', hair: '#d8d0dc' }, host: { coat: '#3f9a68', hair: '#4a2a20' },
-  seller: { coat: '#e08a30', hair: '#1c1c30' }, kid: { coat: '#4fb4ff', hair: '#2a1a30' }, coder: { coat: '#3a4468', hair: '#604030' },
-  drummer: { coat: GOLD, hair: '#201830', legs: RED }, diver: { coat: '#2a9aa8', hair: '#301c18' }, prof: { coat: '#eef2f0', hair: '#5a7a4a', legs: '#4a6a5a' }, elder: { coat: '#8a4a38', hair: '#c0b8c4' },
+  hero: { coat: RED, hair: '#352a40', h: 'messy' }, granny: { coat: '#7c3fa8', hair: '#d8d0dc', x: 'bun', o: 'festival', legs: '#5a3a7a' }, host: { coat: '#3f9a68', hair: '#4a2a20', o: 'vest', h: 'side' },
+  nurse: { coat: '#f79ab6', hair: '#6a3648', legs: '#f4eef4', o: 'apron', h: 'long', x: 'nurse' }, girl: { coat: '#f0b840', hair: '#3a2430', o: 'skirt', legs: '#c8505a', h: 'buns' },
+  seller: { coat: '#e08a30', hair: '#1c1c30', o: 'apron' }, kid: { coat: '#4fb4ff', hair: '#2a1a30', x: 'cap', o: 'hoodie', legs: '#b0905c' }, coder: { coat: '#3a4468', hair: '#604030', o: 'hoodie', h: 'messy' },
+  drummer: { coat: '#f2b632', hair: '#201830', legs: RED, x: 'band', o: 'festival', h: 'spiky' }, diver: { coat: '#2a9aa8', hair: '#301c18', x: 'goggles', o: 'tee' }, prof: { coat: '#eef2f0', hair: '#5a7a4a', legs: '#4a6a5a', x: 'glasses', o: 'lab', h: 'side' }, elder: { coat: '#8a4a38', hair: '#c0b8c4', x: 'beard', o: 'festival' },
 };
 const MAPS = {};
 {
-  let t = room(9, 8); area(t, 3, 3, 3, 2, 'r'); put(t, 'b', [1, 2]); put(t, 't', [6, 2], [7, 2]); put(t, 's', [3, 1], [4, 1]); put(t, 'd', [4, 7]);
-  MAPS.home = { name: "GRANDMA'S HOUSE", t, music: 'town', indoor: true, exits: { '4,7': ['town', 7, 8, 'down'] },
-    npcs: [{ x: 6, y: 4, dir: 'left', look: LOOK.granny, talk: grandma }] };
+  // Rooms: x and y are tiles; furnish() lists what stands where and what you read when you look at it.
+  let t = room(16, 10); put(t, 'd', [7, 9]);
+  MAPS.home = { name: "GRANDMA'S HOUSE", t, music: 'town', indoor: true, wall: 'home', floor: 'wood', rugs: [[8, 4, 4, 3]], litter: [['slippers', 12.3, 4.1], ['cat', 8.2, 6.1], ['toy', 5.2, 7.4]], exits: { '7,9': ['town', 7, 8, 'down'] },
+    npcs: [{ x: 6, y: 4, dir: 'down', look: LOOK.granny, talk: grandma }] };
+  furnish(MAPS.home, [['kitchen', 1, 2, 'SOUP IS SIMMERING ON THE STOVE. IT SMELLS LIKE GINGER.'], ['fridge', 4, 2, 'DUMPLINGS, DUMPLINGS AND ONE LONELY CARROT.'], ['altar', 5, 2, 'ORANGES AND CANDLES, SET OUT FOR THE NEW YEAR.'], ['sofa', 7, 2, 'THE CUSHIONS REMEMBER EVERY NAP YOU EVER TOOK.'], ['wardrobe', 11, 2, 'GRANDMA HAS ALREADY IRONED YOUR FESTIVAL CLOTHES.'], ['bed', 13, 3, 'YOUR BED. THE QUILT IS STILL WARM.', 2],
+    ['dining', 3, 6, 'KUMQUATS, TEA AND FOUR PLACES SET FOR DINNER.'], ['stool', 2, 6], ['stool', 5, 6], ['teatable', 9, 5, 'A POT OF TEA, STILL STEAMING.'], ['desk', 12, 7, 'YOUR DESK. A HALF-DRAWN MAP OF THE VILLAGE.'], ['stool', 11, 7], ['plant', 1, 8], ['plant', 14, 8]],
+    [['window', 2], ['window', 8], ['scroll', 10]]);
 
-  t = room(9, 8); put(t, 'k', [2, 3], [3, 3], [4, 3], [5, 3], [6, 3]); put(t, 's', [2, 1], [3, 1], [5, 1], [6, 1]); put(t, 't', [1, 5], [7, 5]); put(t, 'd', [4, 7]);
-  MAPS.teahouse = { name: 'HERBAL TEAHOUSE', t, music: 'town', indoor: true, exits: { '4,7': ['town', 22, 16, 'down'] },
-    npcs: [{ x: 4, y: 2, dir: 'down', look: LOOK.host, talk: teahouse }, { x: 7, y: 4, dir: 'left', look: LOOK.elder, talk: () => say('WATER DOUSES FIRE. FIRE BURNS GRASS. GRASS DRINKS WATER. LEARN THOSE THREE FIRST. ALSO, DRINK TEA.') }] };
+  t = room(16, 10); area(t, 5, 4, 5, 1, 'k'); put(t, 'd', [7, 9]);
+  MAPS.clinic = { name: 'SPIRIT CLINIC', t, music: 'town', indoor: true, wall: 'clinic', floor: 'clinic', rugs: [[6, 6, 3, 3, '#f2a0b8', '#fff4f8']], litter: [['tomes', 1.3, 7.3], ['toy', 4.3, 7.6]], exits: { '7,9': ['town', 22, 16, 'down'] },
+    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.nurse, talk: clinic }, { x: 4, y: 6, dir: 'right', look: LOOK.elder, talk: () => say('WATER DOUSES FIRE. FIRE BURNS GRASS. GRASS DRINKS WATER. LEARN THOSE THREE FIRST, AND YOU WILL VISIT HERE LESS OFTEN.') }] };
+  furnish(MAPS.clinic, [['medcab', 1, 2, 'BALMS, TONICS AND PLASTERS IN EVERY SIZE.'], ['medcab', 3, 2, 'A LABEL SAYS: FOR VERY SMALL WINGS.'], ['healer', 9, 2, 'SIX LOTUS PADS, ONE FOR EACH OF YOUR SPIRITS. THEY FEEL WARM.'], ['aquarium', 12, 2, 'THREE GOLDFISH, VERY PLEASED WITH THEMSELVES.'], ['plant', 14, 2],
+    ['ccntbell', 5, 4], ['ccnt', 6, 4], ['ccntpc', 7, 4], ['ccnt', 8, 4], ['ccntbell', 9, 4], ['sofa', 1, 6, 'THE WAITING SOFA. SOMEBODY LEFT A LITTLE FUR ON IT.'], ['cot', 11, 5, 'A CLEAN BED FOR A TIRED SPIRIT.'], ['drip', 13, 5, 'BEEP. BEEP. A STEADY, HAPPY HEARTBEAT.'], ['cot', 11, 7, 'THE BLANKET HAS TINY FLOWERS ON IT.'], ['drip', 13, 7, 'BEEP. BEEP. ALL IS WELL.'], ['plant', 1, 8], ['plant', 14, 8]],
+    [['lotus', 5]]);
 
-  t = room(9, 8); put(t, 'k', [2, 3], [3, 3], [4, 3], [5, 3], [6, 3]); for (let x = 1; x < 8; x++) t[1][x] = 's'; put(t, 's', [1, 5], [7, 5]); put(t, 'd', [4, 7]);
-  MAPS.shop = { name: 'GADGET STALL', t, music: 'town', indoor: true, exits: { '4,7': ['town', 29, 16, 'down'] },
-    npcs: [{ x: 4, y: 2, dir: 'down', look: LOOK.seller, talk: shop }] };
+  t = room(16, 10); area(t, 5, 4, 5, 1, 'k'); put(t, 'd', [7, 9]);
+  MAPS.store = { name: 'SPIRIT STORE', t, music: 'town', indoor: true, wall: 'store', floor: 'store', rugs: [[6, 6, 3, 3, '#c8343e']], exits: { '7,9': ['town', 29, 16, 'down'] },
+    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.seller, talk: shop }, { x: 10, y: 6, dir: 'right', look: LOOK.girl, talk: () => say('A GOLD ENVELOPE WORKS BETTER THAN A RED ONE, AND A JADE ONE WORKS BETTER STILL. TIRE THE SPIRIT OUT FIRST!') }] };
+  furnish(MAPS.store, [['envrack', 1, 2, 'RED, GOLD AND JADE ENVELOPES, STACKED IN NEAT ROWS.'], ['baskets', 4, 2, 'SHOPPING BASKETS. TAKE ONE, OR WEAR ONE.'], ['cooler', 9, 2, 'COLD LYCHEE SODA AND PLUM JUICE.'], ['medrack', 11, 2, 'TONICS, TEAS AND BALMS. THE BOTTOM SHELF SMELLS OF LOTUS.'], ['plant', 14, 2],
+    ['sjar', 5, 4], ['scnt', 6, 4], ['sreg', 7, 4], ['scnt', 8, 4], ['sjar', 9, 4], ['gondola', 2, 6, 'GINGER CANDY ON TOP, GINSENG BELOW.'], ['gondola', 2, 8, 'TODAY ONLY: THE SAME PRICES AS EVERY DAY.'], ['gondola', 11, 6, 'CANDY SHAPED LIKE BUDBAO. IT IS ALMOST TOO CUTE TO EAT.'], ['crates', 12, 8, 'NEW STOCK. ONE OF THE BOXES IS PURRING.'], ['plant', 14, 8]],
+    [['sale', 5.5]]);
 
-  t = room(11, 9); area(t, 4, 3, 3, 3, 'r'); put(t, 's', [2, 1], [3, 1], [7, 1], [8, 1]); put(t, 'K', [1, 2], [9, 2], [1, 6], [9, 6], [5, 1]); put(t, 't', [1, 4], [2, 4], [8, 4], [9, 4]); put(t, 'd', [5, 8]);
-  MAPS.lab = { name: "BONSAI LAB", t, music: 'town', indoor: true, exits: { '5,8': ['town', 17, 8, 'down'] },
-    npcs: [{ x: 5, y: 3, dir: 'down', look: LOOK.prof, talk: professor }, { x: 8, y: 5, dir: 'left', look: LOOK.coder, talk: () => say('PROFESSOR BONSAI HAS LOGGED 23 KINDS OF SPIRIT IN THIS REGION. SEVERAL OF THEM HAVE EATEN HIS NOTES.') }] };
+  t = room(18, 11); put(t, 'd', [8, 10]);
+  MAPS.lab = { name: "BONSAI LAB", t, music: 'town', indoor: true, wall: 'lab', floor: 'lab', rugs: [[7, 4, 3, 6, '#3f8a7a', '#d8f4e8']], litter: [['papers', 11.2, 7.3], ['tomes', 14.2, 9.2], ['leaves', 10, 3.6], ['papers', 5.2, 6.2]], exits: { '8,10': ['town', 17, 8, 'down'] },
+    npcs: [{ x: 8, y: 4, dir: 'down', look: LOOK.prof, gone: () => !G.party.length && !G.flags.prof, talk: professor }, { x: 13, y: 7, dir: 'down', look: LOOK.coder, talk: () => say(!G.party.length ? 'WEI: HE IS AT THE PAVILION, ON THE LAKE SOUTH OF THE BIG TREE.' : 'WEI: PROFESSOR BONSAI HAS LOGGED 23 KINDS OF SPIRIT IN THIS REGION. SEVERAL OF THEM HAVE EATEN HIS NOTES.') }] };
+  furnish(MAPS.lab, [['cabinet', 1, 2, 'SAMPLES, LABELED IN VERY SMALL HANDWRITING.'], ['books', 2, 2, 'FIELD GUIDES. EVERY PAGE HAS A LEAF PRESSED IN IT.'], ['console', 4, 2, 'LIVE READINGS FROM LYCHEE PARK. SOMETHING OUT THERE IS JUMPING.'], ['planter', 11, 2, 'SEEDLINGS UNDER A GROW LAMP. THEY LEAN TOWARD YOU.'], ['cabinet', 14, 2, 'BOTTLES OF DEW, SORTED BY MORNING.'], ['bonsai', 15, 2, 'A 200 YEAR OLD BONSAI. IT HAS ITS OWN CHAIR AT DINNER.'], ['bonsai', 16, 2, 'THIS BONSAI IS WINNING.'], ['lamps3', 8, 2, 'THREE PAPER LANTERNS. SOMETHING INSIDE THEM IS BREATHING.'],
+    ['bench', 2, 5, 'A MICROSCOPE, FLASKS AND NOTES ON GLOWING POLLEN.'], ['bench', 2, 8, 'FOUR TEST TUBES. ONE IS LABELED: SOUP, DO NOT TEST.'], ['stool', 3, 6], ['stool', 5, 8], ['tank', 1, 5, 'A SPROUT FLOATS IN THE TANK, FAST ASLEEP.'], ['scanner', 11, 5, 'THE SPIRIT SCANNER. IT HUMS WHEN YOU STAND CLOSE.'], ['tank', 14, 5, 'BUBBLES RISE PAST A TINY FERN.'], ['tank', 15, 5, 'THE LABEL SAYS: MOSS, PROBABLY.'], ['tank', 16, 5, 'SOMETHING IN HERE WAVED AT YOU.'],
+    ['desk', 13, 8, 'THE RESEARCH DESK. CUPS OF COLD TEA HOLD DOWN THE PAPERS.'], ['plant', 1, 9], ['plant', 16, 9], ['books', 15, 7, 'A SHELF OF OLD SPIRIT DEX NOTEBOOKS.']],
+    [['chart', 7], ['board', 8]]);
 
   const L = layoutTown(), wait = () => say('WILD SPIRITS LIVE PAST THE GATE! VISIT PROFESSOR BONSAI IN THE GREENHOUSE LAB FIRST.');
   MAPS.town = { name: 'LANTERN VILLAGE', t: L.t, g: L.g, P: L.P, music: 'town', day: true,
-    b: [{ x: 5, y: 4, w: 5, h: 4, door: 2, style: 'house', wall: '#f2e6cc', roof: '#c25a3a', sign: 'HOME', to: ['home', 4, 6] },
-      { x: 14, y: 3, w: 8, h: 5, door: 3, style: 'lab', sign: 'BONSAI LAB', to: ['lab', 5, 7] },
-      { x: 20, y: 12, w: 5, h: 4, door: 2, style: 'tea', sign: 'TEAHOUSE', to: ['teahouse', 4, 6] },
-      { x: 27, y: 12, w: 5, h: 4, door: 2, style: 'shop', sign: 'GADGETS', to: ['shop', 4, 6] },
-      { x: 24, y: 22, w: 5, h: 4, door: 2, style: 'house', wall: '#dfe6d8', roof: '#3f8a7a', shut: 'A NOTE ON THE DOOR: GONE TO THE FLOWER MARKET. BACK BEFORE MIDNIGHT!' }],
-    signs: { '19,8': 'BONSAI LAB. SPIRITS WELCOME. PLEASE DO NOT WATER THE PROFESSOR.', '33,15': 'LANTERN VILLAGE. EAST: LYCHEE PARK.', ...Object.fromEntries([[20, 'LYCHEES, KUMQUATS AND POMELOS, PILED HIGH.'], [24, 'THE FISH LOOK AT YOU. YOU LOOK AT THE FISH.'], [29, 'BAMBOO STEAMERS FULL OF HOT BUNS. IT SMELLS AMAZING.']].flatMap(([x, s]) => [0, 1, 2].flatMap(i => [[`${x + i},19`, s], [`${x + i},20`, s]]))) },
+    b: [{ x: 4, y: 3, w: 7, h: 5, door: 3, style: 'house', wall: '#f2e6cc', roof: '#c25a3a', sign: 'HOME', to: ['home', 7, 8] },
+      { x: 13, y: 3, w: 10, h: 5, door: 4, style: 'lab', sign: 'BONSAI LAB', to: ['lab', 8, 9] },
+      { x: 19, y: 11, w: 6, h: 5, door: 3, style: 'clinic', sign: 'SPIRIT CLINIC', to: ['clinic', 7, 8] },
+      { x: 26, y: 11, w: 6, h: 5, door: 3, style: 'store', sign: 'SPIRIT STORE', to: ['store', 7, 8] },
+      { x: 23, y: 22, w: 6, h: 4, door: 3, style: 'house', wall: '#dfe6d8', roof: '#3f8a7a', shut: 'A NOTE ON THE DOOR: GONE TO THE FLOWER MARKET. BACK BEFORE MIDNIGHT!' }],
+    signs: { '28,8': 'A BENCH FACING THE SPRING. THE WATER SOUNDS LIKE APPLAUSE.', '29,8': 'A BENCH FACING THE SPRING. THE WATER SOUNDS LIKE APPLAUSE.', '19,8': 'BONSAI LAB. SPIRITS WELCOME. PLEASE DO NOT WATER THE PROFESSOR.', '33,15': 'LANTERN VILLAGE. EAST: LYCHEE PARK.', ...Object.fromEntries([[20, 'LYCHEES, KUMQUATS AND POMELOS, PILED HIGH.'], [24, 'THE FISH LOOK AT YOU. YOU LOOK AT THE FISH.'], [29, 'BAMBOO STEAMERS FULL OF HOT BUNS. IT SMELLS AMAZING.']].flatMap(([x, s]) => [0, 1, 2].flatMap(i => [[`${x + i},19`, s], [`${x + i},20`, s]]))) },
     exits: { '35,16': ['park', 1, 12, 'right'], '35,17': ['park', 1, 13, 'right'] },
     npcs: [
       { x: 13, y: 12, dir: 'left', look: LOOK.kid, talk: () => say(G.flags.won ? 'THE LANTERNS ARE BACK! AND NIAN LET ME PET ITS HORN!' : 'HALF THE LANTERNS IN THE CITY WENT DARK LAST NIGHT. MY DAD SAYS IT IS THE WIRING. IT IS NOT THE WIRING.') },
       { x: 7, y: 22, dir: 'down', look: LOOK.elder, talk: () => say('I REMEMBER WHEN THIS WAS ALL FISHING BOATS. THE LAKE STILL REMEMBERS TOO. SIT A WHILE.') },
+      { x: 6, y: 22, dir: 'down', look: LOOK.prof, gone: () => G.party.length || !G.flags.hunt || G.flags.prof, talk() { return pavilion(this); } },
       { x: 19, y: 22, dir: 'left', look: LOOK.drummer, talk: () => say('BIG MOVES COST QI. YOU GET 2 BACK EACH TURN, SO BUMP WHILE YOU CHARGE, THEN LET THE FIREWORKS GO!') },
-      { x: 23, y: 19, dir: 'up', look: LOOK.seller, talk: () => say('FRESH TODAY! FRESH EVERY DAY! THE GADGET STALL ACROSS THE LANE SELLS RED ENVELOPES IF YOU ARE RUNNING LOW.') },
+      { x: 23, y: 19, dir: 'up', look: LOOK.seller, talk: () => say('FRESH TODAY! FRESH EVERY DAY! THE SPIRIT STORE ACROSS THE LANE HAS ENVELOPES AND MEDICINE. THE CLINIC NEXT DOOR HEALS FOR FREE!') },
       { x: 28, y: 19, dir: 'up', look: LOOK.host, talk: () => say('BUNS COME OUT AT DAWN, NOON AND WHENEVER SOMEBODY LOOKS SAD.') },
       { x: 34, y: 16, dir: 'left', look: LOOK.host, gone: () => G.party.length, talk: wait }, { x: 34, y: 17, dir: 'left', look: LOOK.host, gone: () => G.party.length, talk: wait }] };
 
@@ -89,18 +105,12 @@ function receive(m) { G.seen[m.sp] = G.owned[m.sp] = 1; if (G.party.length < 6) 
 
 async function professor() {
   if (G.party.length) return say(G.flags.won ? 'PROFESSOR BONSAI: YOU INVITED NIAN TO DINNER? WHY DID I NEVER THINK OF THAT?' : `PROFESSOR BONSAI: ${Object.keys(G.owned).filter(k => k !== 'nian').length} OF 23 SPIRITS BEFRIENDED. OPEN THE SPIRIT DEX FROM YOUR MENU ANY TIME!`);
-  await say('PROFESSOR BONSAI: AH, THERE YOU ARE! MIND THE SEEDLINGS. THE OLD BEAST NIAN WOKE UP BY THE BAY AND SWALLOWED THE FESTIVAL LIGHTS.');
-  await say('SOMEBODY HAS TO GO AND TALK TO IT, AND NOBODY SHOULD GO ALONE. THESE THREE HAVE BEEN WAITING FOR A FRIEND.');
-  const ids = ['flicklet', 'axolink', 'budbao'], opts = ids.map(s => makeMon(s, 5)); let i;
-  do { i = await pickMon(opts, 'CHOOSE A SPIRIT', { cancel: false }); await sleep(50); } while (await ask(`${nameOf(opts[i])}: ${SPECIES[ids[i]].info}`, ['TAKE IT', 'LOOK AGAIN']) !== 0);
-  gain(ids[i], 5); G.flags.dex = 1; G.bag.envelope += 8; G.bag.tea += 3; Sound.sfx('up');
-  await say(`${SPECIES[ids[i]].name} JOINED YOU! THE PROFESSOR ALSO GAVE YOU THE SPIRIT DEX, 8 RED ENVELOPES AND 3 HERBAL TEAS.`);
-  await say('THE DEX FILLS IN AS YOU MEET AND BEFRIEND SPIRITS. OFFER A RED ENVELOPE TO A TIRED WILD ONE AND IT MAY JOIN YOU.');
-  await say('LYCHEE PARK IS PAST THE MARKET, TO THE EAST. THREE LANTERN KEEPERS THERE HOLD THE FLAMES THAT OPEN THE BAY GATE. OFF YOU GO!');
+  return firstSpirit();
 }
 async function grandma() {
-  if (!G.party.length) return say('GRANDMA: HAPPY NEW YEAR, LITTLE ONE! WELL, IT WILL BE, ONCE THE LANTERNS ARE BACK ON. PROFESSOR BONSAI IS LOOKING FOR YOU. HIS LAB HAS THE GREENHOUSE, JUST UP THE ROAD.');
-  const r = await ask(G.flags.won ? 'GRANDMA: THE WHOLE CITY IS GLOWING. I AM SO PROUD.' : `GRANDMA: YOU HAVE ${flames()} OF 3 FLAMES. EAT SOMETHING BEFORE YOU GO!`, ['REST', 'COURTYARD', 'BYE']);
+  if (!G.party.length) { G.flags.gran = 1; const again = G.flags.told; G.flags.told = 1; if (again) return say(G.flags.hunt ? 'GRANDMA: THE PAVILION? THE PROFESSOR ALWAYS THINKS BEST NEAR WATER. MIND THE BOARDS, THEY ARE SLIPPERY.' : 'GRANDMA: THE LAB IS THE BIG BUILDING WITH THE GREENHOUSE, JUST UP THE ROAD. DO NOT KEEP HIM WAITING!');
+    await say('GRANDMA: THERE YOU ARE, @ME. ANOTHER LANTERN JUST WENT OUT. THAT IS SEVEN ON OUR STREET.'); await say('GRANDMA: WHEN I WAS SMALL, MY GRANDMA SAID THE LANTERNS KEEP OLD NIAN ASLEEP. I THOUGHT IT WAS ONLY A STORY.'); await say('GRANDMA: THIS CAME FOR YOU. A LETTER, FROM PROFESSOR BONSAI. "COME TO THE LAB TONIGHT. THERE IS SOMEBODY I WANT YOU TO MEET."'); return say('GRANDMA: WELL, WHAT ARE YOU WAITING FOR? HIS LAB HAS THE GREENHOUSE, JUST UP THE ROAD. GO ON!'); }
+  const r = await ask(G.flags.won ? 'GRANDMA: THE WHOLE CITY IS GLOWING. I AM SO PROUD OF YOU, @ME.' : `GRANDMA: YOU HAVE ${flames()} OF 3 FLAMES. EAT SOMETHING BEFORE YOU GO!`, ['REST', 'COURTYARD', 'BYE']);
   if (r === 0) { healAll(); Sound.sfx('heal'); await say('YOU HAD SOUP. EVERYONE FEELS WONDERFUL.'); }
   if (r === 1) {
     if (!G.yard.length) return say('SPIRITS BEYOND YOUR PARTY OF 6 WAIT IN THE COURTYARD. IT IS EMPTY NOW.');
@@ -111,14 +121,6 @@ async function grandma() {
   }
 }
 async function teahouse() { healAll(); Sound.sfx('heal'); await say('A POT OF HERBAL TEA FOR EVERYONE! YOUR SPIRITS ARE FULLY RESTED.'); }
-async function shop() {
-  const ids = Object.keys(ITEMS); let i = 0;
-  while (true) {
-    i = await ask(`YOU HAVE ${G.money} YUAN. WHAT WILL IT BE?`, ids.map(k => `${ITEMS[k].name}  ${ITEMS[k].price}`), { start: i, side: (n, c) => { panel(c, 4, 4, 180, 28); text(c, ITEMS[ids[n]].info, 12, 10, CREAM); text(c, 'YOU OWN ' + G.bag[ids[n]], 12, 20, GOLD); } });
-    if (i < 0) return;
-    if (G.money < ITEMS[ids[i]].price) { Sound.sfx('no'); await say('NOT ENOUGH YUAN, FRIEND.'); } else { G.money -= ITEMS[ids[i]].price; G.bag[ids[i]]++; Sound.sfx('up'); }
-  }
-}
 async function nianFight() {
   if (await ask('NIAN SNORES. LANTERN LIGHT LEAKS OUT BETWEEN ITS TEETH. WAKE IT UP?', ['WAKE IT', 'NOT YET']) !== 0) return;
   const r = await battle([makeMon('nian', 15)], { boss: true, name: 'NIAN' });
@@ -138,6 +140,6 @@ async function trainerFight(n) {
 }
 async function blackout() {
   const lost = Math.floor(G.money * .1); G.money -= lost; healAll();
-  Object.assign(G, { map: 'teahouse', x: 4, y: 5, dir: 'up' });
-  await say(`YOU HURRIED BACK TO THE TEAHOUSE${lost ? ` AND DROPPED ${lost} YUAN ON THE WAY` : ''}. EVERYONE IS RESTED.`);
+  Object.assign(G, { map: 'clinic', x: 7, y: 5, dir: 'up' });
+  await say(`YOU HURRIED BACK TO THE SPIRIT CLINIC${lost ? ` AND DROPPED ${lost} YUAN ON THE WAY` : ''}. EVERYONE IS RESTED.`);
 }
