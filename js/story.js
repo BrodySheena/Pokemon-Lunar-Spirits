@@ -1,5 +1,5 @@
 // Chapter 1. The story grows out of the old legend of Nian, the New Year beast that hides from red, fire and noise.
-const RIVAL = { coat: '#1f8f9a', hair: '#d8dce8', legs: '#2f2c3c', o: 'jacket', h: 'spiky', x: 'scarf' };
+const RIVAL = { coat: '#26243a', hair: '#e4e6f0', legs: '#3a3650', o: 'long', h: 'sweep', x: 'stud' };
 let shake = 0, omen = null, jin = null, ringT = 0;
 const TINT = new Map();
 function tint(id, col, side = 'r') { const k = id + col + side; if (TINT.has(k)) return TINT.get(k); const i = SPR[id][side], v = canvasOf(i.width, i.height), x = v.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, v.width, v.height); TINT.set(k, v); return v; }
@@ -148,14 +148,14 @@ async function onArrive() {
   if (G.map === 'town' && F.gran && !F.met) {
     F.met = 1; const j = addJin('town', 14, 9, 'left'); j.alert = 700; Sound.sfx('meet'); await sleep(500); await npcWalk(j, Array(6).fill('left'), 170); G.dir = 'down'; j.dir = 'up'; if (G.x > j.x) { j.dir = 'right'; }
     await npcWalk(j, G.y === 8 && j.x === 8 ? ['up'] : [], 170); face2(j, G); G.dir = OPP[j.dir];
-    await say('JIN: @ME! DID YOU GET A LETTER TOO? PROFESSOR BONSAI IS GIVING AWAY SPIRIT LANTERNS TONIGHT. REAL ONES!'); await say('JIN: I HAVE WAITED MY WHOLE LIFE FOR THIS. LAST ONE TO THE LAB IS A SOGGY DUMPLING!');
+    await say('JIN: @ME? HE SENT YOU A LETTER TOO? PROFESSOR BONSAI IS HANDING OUT SPIRIT LANTERNS TONIGHT. I ASSUMED IT WAS ONLY FOR ME.'); await say('JIN: I HAVE NEVER LOST AT ANYTHING, YOU KNOW. TRY TO KEEP UP. LAST ONE TO THE LAB IS A SOGGY DUMPLING!');
     await npcWalk(j, ['down', ...Array(9).fill('right'), 'up'], 130); Sound.sfx('door'); dropJin(); return;
   }
   if (G.map === 'lab') {
     if (F.prof) return;
     if (F.hunt) { addJin('lab', 9, 5, 'left', () => say('JIN: DID YOU FIND HIM? CHECK THE PAVILION, OUT ON THE LAKE!')); return; }
-    F.met = 1; const j = addJin('lab', 9, 5, 'up', () => say('JIN: DID YOU FIND HIM? CHECK THE PAVILION, OUT ON THE LAKE!')); await sleep(250); j.dir = 'down';
-    await say('JIN: HE IS NOT HERE! THE LANTERNS ARE HERE, BUT NO PROFESSOR!'); await say('WEI: SORRY, YOU TWO. HE RAN OUT WHEN THE LAKE LANTERNS DIED. HE SHOULD STILL BE AT THE PAVILION, OUT ON THE WATER.'); await say('JIN: I WILL STAY AND GUARD THE LANTERNS. SOMEBODY HAS TO! GO AND GET HIM, @ME!'); F.hunt = 1;
+    F.met = 1; const j = addJin('lab', 9, 5, 'up', () => say('JIN: DID YOU FIND HIM? CHECK THE PAVILION, OUT ON THE LAKE!')); for (let i = 0; i < 4 && G.y > 6; i++) await stroll('up', 270); await sleep(150); face2(j, G);
+    await say('JIN: THE LANTERNS ARE HERE, BUT NO PROFESSOR! NOBODY KEEPS ME WAITING.'); await say('WEI: SORRY, YOU TWO. HE RAN OUT WHEN THE LAKE LANTERNS DIED. HE SHOULD STILL BE AT THE PAVILION, OUT ON THE WATER.'); await say('JIN: I WILL STAY AND GUARD THE LANTERNS. SOMEBODY IMPORTANT HAS TO. GO AND FETCH HIM, @ME!'); F.hunt = 1;
   }
 }
 async function pavilion(n) {
@@ -168,13 +168,13 @@ async function firstSpirit() {
   const F = G.flags, ids = ['flicklet', 'axolink', 'budbao'], beats = { flicklet: 'axolink', axolink: 'budbao', budbao: 'flicklet' }; if (!jin) addJin('lab', 9, 5, 'up'); const j = jin;
   await say('PROFESSOR BONSAI: IN EACH OF THESE LANTERNS SLEEPS A YOUNG SPIRIT. FIRE, WATER AND GRASS.'); await say('PROFESSOR BONSAI: HOLD OUT YOUR HAND, AND LISTEN. YOU ARE NOT ONLY CHOOSING ONE. ONE OF THEM IS CHOOSING YOU.');
   const i = await ceremony(), mine = ids[i], his = beats[mine]; gain(mine, 5); F.took = mine; F.rival = his; Sound.sfx('up');
-  await say(`YOU AND ${SPECIES[mine].name} ARE PARTNERS NOW!`); j.dir = 'left'; await say(`JIN: THEN MINE IS ${SPECIES[his].name}! WE ALREADY LIKE EACH OTHER. LOOK AT US!`);
-  await npcWalk(j, ['down', 'down', 'left'], 200); j.dir = 'up'; G.dir = 'down'; await say('JIN: HEY, @ME. THE FIRST BATTLE OF THE NEW YEAR. YOU AND ME, RIGHT HERE!');
-  const r = await battle([makeMon(his, 4)], { name: 'JIN' }); healAll();
-  await say(r === 'win' ? 'JIN: NO WAY! ALL RIGHT, YOU WIN THIS ONE. I AM GOING TO TRAIN UNTIL MY SHOES FALL OFF.' : 'JIN: HA! WE DID IT! DO NOT LOOK SAD. YOU TWO WERE THIS CLOSE. GO AND TRAIN, THEN TRY ME AGAIN!'); await say('JIN: I AM GOING ON AHEAD. SEE YOU OUT THERE, @ME!');
+  await say(`YOU AND ${SPECIES[mine].name} ARE PARTNERS NOW!`); j.dir = 'left'; await say(`JIN: THEN MINE IS ${SPECIES[his].name}! A PERFECT PARTNER FOR A PERFECT RECORD.`);
+  await npcWalk(j, ['down', 'down', 'left'], 200); j.dir = 'up'; G.dir = 'down'; await say('JIN: YOU ARE HARDLY WORTH MY TIME, @ME. BUT I NEED A WARM-UP. YOU AND ME, RIGHT HERE!');
+  const r = await battle([makeMon(his, 4)], { name: 'JIN', look: RIVAL }); healAll();
+  await say(r === 'win' ? 'JIN: I... LOST? I DO NOT LOSE. THAT DID NOT COUNT. IT WAS THE LIGHTING IN HERE.' : 'JIN: STILL UNDEFEATED. DO NOT FEEL BAD. YOU LASTED LONGER THAN MOST.'); await say('JIN: I AM GOING ON AHEAD. NEXT TIME I WILL NOT GO EASY ON YOU, @ME!');
   await npcWalk(j, ['right', 'down', 'down', 'left', 'down'].filter((d, n) => n !== 0 && n !== 3), 170); Sound.sfx('door'); dropJin(); G.dir = 'up';
-  G.flags.dex = 1; G.bag.envelope += 8; G.bag.tea += 3; await say('PROFESSOR BONSAI: YOU TWO MAKE A LOVELY RACKET. NIAN WOULD HATE IT. HERE, TAKE THESE.'); Sound.sfx('up'); await say('YOU GOT THE SPIRIT DEX, 8 RED ENVELOPES AND 3 HERBAL TEAS!');
-  await say('PROFESSOR BONSAI: THE DEX FILLS IN AS YOU MEET SPIRITS. OFFER A RED ENVELOPE TO A TIRED WILD ONE AND IT MAY JOIN YOU.'); await say('PROFESSOR BONSAI: THREE LANTERN KEEPERS IN LYCHEE PARK STILL HOLD LIVING FLAMES. EARN ALL THREE, AND THE BAY GATE WILL OPEN. THAT IS WHERE NIAN WENT.'); await say('PROFESSOR BONSAI: THE PARK IS PAST THE MARKET, TO THE EAST. HAPPY NEW YEAR, @ME. LET US MAKE SURE THERE IS ONE.');
+  G.flags.dex = 1; G.bag.envelope += 8; G.bag.tea += 3; await say('PROFESSOR BONSAI: YOU TWO MAKE A LOVELY RACKET. NIAN WOULD HATE IT. HERE, TAKE THESE.'); Sound.sfx('up'); await say('YOU GOT THE SPIRIT DEX, 8 LANTERN BALLS AND 3 HERBAL TEAS!');
+  await say('PROFESSOR BONSAI: THE DEX FILLS IN AS YOU MEET SPIRITS. THROW A LANTERN BALL AT A TIRED WILD ONE TO CATCH IT.'); await say('PROFESSOR BONSAI: THREE LANTERN KEEPERS IN LYCHEE PARK STILL HOLD LIVING FLAMES. EARN ALL THREE, AND THE BAY GATE WILL OPEN. THAT IS WHERE NIAN WENT.'); await say('PROFESSOR BONSAI: THE PARK IS PAST THE MARKET, TO THE EAST. HAPPY NEW YEAR, @ME. LET US MAKE SURE THERE IS ONE.');
 }
 function drawOmen(c, dt) {
   omen.t += dt; const t = omen.t, a = Math.min(.66, t / 700, (5250 - t) / 500); c.fillStyle = `rgba(8,6,34,${Math.max(0, Math.round(a * 12) / 12)})`; c.fillRect(0, 0, 320, 180);
