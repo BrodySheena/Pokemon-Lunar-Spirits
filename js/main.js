@@ -17,9 +17,10 @@ addEventListener('keydown', e => {
   if (mode === 'world' && !busy && !step) { if (k === 'ok') run(interact); if (k === 'back') run(menu); }
 });
 addEventListener('keyup', e => { held = held.filter(k => k !== KEYS[e.code]); });
-addEventListener('blur', () => { held = []; });
+addEventListener('blur', () => { held = []; fast = false; });
 
 // ---- Mouse and touch ----
+let fast = false; for (const e of ['keydown', 'keyup']) addEventListener(e, q => { fast = q.shiftKey; }); // hold Shift, or keep the mouse or finger down, to run
 let route = null, mark = null, camera = { x: 0, y: 0 };
 const HUD = [{ x: 270, y: 4, w: 46, h: 17, skin: 'red', go: () => run(menu), icon(c, x, y) { c.fillStyle = '#ffffff'; for (const d of [0, 3, 6]) { pxr(c, x + 6, y + 4 + d, 8, 1.5, .5); } label(c, 'MENU', x + 19, y + 4.5); } },
   { x: 247, y: 4, w: 20, h: 17, skin: 'blue', go: () => { Sound.mute = !Sound.mute; }, icon(c, x, y) { bits(c, Sound.mute ? ['...#.......', '..##.#...#.', '####..#.#..', '####...#...', '####..#.#..', '..##.#...#.', '...#.......'] : ['...#....#..', '..##..#..#.', '####...#.#.', '####...#.#.', '####...#.#.', '..##..#..#.', '...#....#..'], x + 5, y + 5, '#ffffff'); } }];
@@ -182,18 +183,20 @@ function arrive() {
   const n = spotted(); if (n) { held = []; route = null; return run(async () => { n.alert = 700; Sound.sfx('meet'); await sleep(700); await trainerFight(n); }); }
   const e = map().enc;
   if (e && tileAt(G.x, G.y) === '"' && Math.random() < e.rate) {
-    held = []; route = null; const lv = e.lv[0] + rnd(e.lv[1] - e.lv[0] + 1);
-    run(async () => { if (await battle([makeMon(e.list[rnd(e.list.length)], lv)]) === 'lose') await blackout(); });
+    held = []; route = null; const lv = e.lv[0] + rnd(e.lv[1] - e.lv[0] + 1), wet = e.wet && [-3, -2, -1, 0, 1, 2, 3].some(a => [-3, -2, -1, 0, 1, 2, 3].some(b => tileAt(G.x + a, G.y + b) === 'W')), list = wet ? e.wet : e.list; // water types live by the water
+    run(async () => { if (await battle([makeMon(list[rnd(list.length)], lv)]) === 'lose') await blackout(); });
   }
 }
 let spare = 0; // time left over from the last step, so walking never stutters between tiles
 function update(dt) {
   if (mode !== 'world') return; if (!B && !fin) watchGoal(dt); banner = Math.max(0, banner - dt);
   map().npcs.forEach(n => { if (n.alert) n.alert = Math.max(0, n.alert - dt); });
-  if (step) { step.t += dt / (step.ms || 285); if (step.t >= 1) { const s = step; spare = step.t - 1; step = null; stepCount++; if (s.done) s.done(); else arrive(); } }
+  if (step) { step.t += dt / (step.ms || (fast || (pressed && route) ? 142 : 285)); if (step.t >= 1) { const s = step; spare = step.t - 1; step = null; stepCount++; if (s.done) s.done(); else arrive(); } }
   if (mark && (mark.t -= dt) <= 0) mark = null;
   if (!step && canWalk()) { if (held[0]) tryMove(held[0]); else if (route) followRoute(); if (step && spare) step.t = Math.min(.5, spare); } spare = 0;
 }
+// A paper note pinned to a locked door
+function drawNote(c, x, y) { c.fillStyle = '#4a2a2a'; c.fillRect(x - .5, y - .5, 7, 8); c.fillStyle = '#fff6dc'; c.fillRect(x, y, 6, 7); c.fillStyle = '#8a7a70'; for (const j of [2.5, 4, 5.5]) c.fillRect(x + 1, y + j, j > 5 ? 2.5 : 4, .5); c.fillStyle = RED; c.fillRect(x + 2.5, y, 1, 1); }
 function drawWorld(c, t) {
   const m = map(), k = step ? 1 - step.t : 0, px = (G.x - (step ? step.dx * k : 0)) * 16, py = (G.y - (step ? step.dy * k : 0)) * 16;
   const cam = (p, size, view) => size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, p + 8 - view / 2));
@@ -201,16 +204,16 @@ function drawWorld(c, t) {
   if (shake) { ox += Math.round(Math.sin(t / 23) * 2.4); oy += Math.round(Math.cos(t / 31) * 1.8); }
   camera = { x: ox, y: oy }; c.fillStyle = '#0d0818'; c.fillRect(0, 0, 320, 180);
   if (m.day) drawGround(c, m, ox, oy, t); else if (m.indoor) { if (!PROP.tree) { buildProps(); buildNature(); } if (!PROP['room-bench']) buildRoomProps(); if (!m.ground) m.ground = paintRoom(m); c.drawImage(m.ground, -ox, -oy, m.w * 16, m.h * 16); } else for (let y = Math.max(0, oy >> 4); y < m.h && y * 16 < oy + 180; y++) for (let x = Math.max(0, ox >> 4); x < m.w && x * 16 < ox + 320; x++) drawTile(c, tileAt(x, y), x * 16 - ox, y * 16 - oy, t);
-  const list = m.b.map(b => ({ y: (b.y + b.h - 1) * 16, f: () => { c.drawImage(b.pic, b.x * 16 - ox - 6, b.y * 16 - oy - 16, b.pic.width / 2, b.pic.height / 2); if (doorway && doorway.b === b) drawDoorway(c, ox, oy); } }));
+  const list = m.b.map(b => ({ y: (b.y + b.h - 1) * 16, f: () => { const a = b.art && PROP[b.art]; if (a) c.drawImage(a.cv, (b.x + b.door) * 16 + 8 - b.mid - ox, (b.y + b.h) * 16 + (b.drop || 0) - a.h - oy, a.w, a.h); else c.drawImage(b.pic, b.x * 16 - ox - 6, b.y * 16 - oy - 16, b.pic.width / 2, b.pic.height / 2); if (b.note) drawNote(c, (b.x + b.door) * 16 + 5 - ox, (b.y + b.h) * 16 - b.note - oy); if (doorway && doorway.b === b) drawDoorway(c, ox, oy); } }));
   if (m.P) list.push(...mapProps(c, m, ox, oy));
   for (const n of m.npcs) if (!(n.gone && n.gone())) list.push({ y: n.y * 16, f: () => {
     const x = n.x * 16 - ox, y = n.y * 16 - oy;
-    if (n.big) return drawMon(c, n.big, 'l', x + 8, y + 30 + Math.round(Math.sin(t / 700)), .8);
+    if (n.big) return drawMon(c, n.big, 'l', x - 10, y + 30 + Math.round(Math.sin(t / 700)));
     drawPerson(c, x + half(n.ox || 0), y + half(n.oy || 0), n.dir, n.fr || 0, n.look); if (n.alert) { panel(c, x + 2.5, y - 26, 11, 13); text(c, '!', x + 7, y - 22, '#c23a46'); }
   } });
   list.push({ y: py + 1, f: () => {
     const x = half(px) - ox, y = half(py) - oy; if (doorway && doorway.way) c.globalAlpha = doorway.way === 'in' ? step ? Math.min(1, 2 - step.t * 2) : 0 : step ? Math.min(1, step.t * 2.5) : 0; drawPerson(c, x, y, G.dir, step ? 1 + Math.floor((stepCount % 2 + Math.min(.999, step.t)) * 4) : 0, LOOK.hero); c.globalAlpha = 1;
-    if (!step && tileAt(G.x, G.y) === '"') c.drawImage(tile('"', 0, TILE_ART['"']), 0, 9, 16, 7, x, y + 9, 16, 7);
+    if (!step && tileAt(G.x, G.y) === '"') c.drawImage(PROP.tallgrass.cv, 0, 10, 36, 18, x - 1, y + 8, 18, 9);
   } });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   if (m.day) { drawWildlife(c, m, ox, oy, t, px, py); drawAir(c, m, ox, oy, t); } if (m.indoor) roomLife(c, m, ox, oy, t);
@@ -229,7 +232,8 @@ function drawWorld(c, t) {
 }
 function frame(t) {
   const dt = Math.min(50, t - last); last = t; update(dt);
-  if (mode === 'title') drawTitle(cx, t); else if (fin) { drawSkyline(cx, 180, t * 1.6); drawMon(cx, 'nian', 'r', 165, 134, .8); drawPerson(cx, 108, 114, 'right', 0, LOOK.hero); } else if (B) drawBattle(cx, dt, t); else drawWorld(cx, t);
+  if (mode === 'title') drawTitle(cx, t); else if (fin) { drawSkyline(cx, 180, t * 1.6); drawMon(cx, 'nian', 'r', 210, 140); drawPerson(cx, 108, 114, 'right', 0, LOOK.hero); } else if (B) drawBattle(cx, dt, t); else drawWorld(cx, t);
+  drawWipe(cx); if (B && shade > 0) { cx.fillStyle = `rgba(13,8,24,${Math.round(shade * 6) / 6})`; cx.fillRect(0, 0, 320, 180); }
   modals.slice().forEach(m => m.draw(cx, dt)); requestAnimationFrame(frame);
 }
 Promise.all([artReady, logoReady]).then(() => { startScreen(); requestAnimationFrame(frame); });

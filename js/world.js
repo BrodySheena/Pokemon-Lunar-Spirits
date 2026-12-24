@@ -7,7 +7,11 @@ const LOOK = {
   hero: { coat: RED, hair: '#352a40', h: 'messy' }, granny: { coat: '#7c3fa8', hair: '#d8d0dc', x: 'bun', o: 'festival', legs: '#5a3a7a' }, host: { coat: '#3f9a68', hair: '#4a2a20', o: 'vest', h: 'side' },
   nurse: { coat: '#f79ab6', hair: '#6a3648', legs: '#f4eef4', o: 'apron', h: 'long', x: 'nurse' }, girl: { coat: '#f0b840', hair: '#3a2430', o: 'skirt', legs: '#c8505a', h: 'buns' },
   seller: { coat: '#e08a30', hair: '#1c1c30', o: 'apron' }, kid: { coat: '#4fb4ff', hair: '#2a1a30', x: 'cap', o: 'hoodie', legs: '#b0905c' }, coder: { coat: '#3a4468', hair: '#604030', o: 'hoodie', h: 'messy' },
-  drummer: { coat: '#f2b632', hair: '#201830', legs: RED, x: 'band', o: 'festival', h: 'spiky' }, diver: { coat: '#2a9aa8', hair: '#301c18', x: 'goggles', o: 'tee' }, prof: { coat: '#eef2f0', hair: '#5a7a4a', legs: '#4a6a5a', x: 'glasses', o: 'lab', h: 'side' }, elder: { coat: '#8a4a38', hair: '#c0b8c4', x: 'beard', o: 'festival' },
+  drummer: { coat: '#f2b632', hair: '#201830', legs: RED, x: 'band', o: 'festival', h: 'spiky' }, diver: { coat: '#2a9aa8', hair: '#26304e', h: 'short', x: 'goggles', o: 'tee', legs: '#24507a' }, prof: { coat: '#eef2f0', hair: '#5a7a4a', legs: '#4a6a5a', x: 'glasses', o: 'lab', h: 'side' }, elder: { coat: '#8a4a38', hair: '#c0b8c4', x: 'beard', o: 'festival' },
+  // everybody else in the region, so no two people look the same
+  auntie: { coat: '#c8646e', hair: '#5a4a52', x: 'glasses', o: 'vest', h: 'short', legs: '#4a3a4a' }, shopper: { coat: '#6a5ac8', hair: '#7a3a24', o: 'jacket', h: 'pony', legs: '#2e3558' }, fishwife: { coat: '#3a86a8', hair: '#2a2438', o: 'apron', h: 'pony' }, baker: { coat: '#c89a5a', hair: '#8a4a2a', o: 'apron', x: 'cap', h: 'short' }, fan: { coat: '#c04a90', hair: '#e8a03a', o: 'tee', h: 'spiky', legs: '#3a3a5a' },
+  guard1: { coat: '#2e5a9a', hair: '#1c1a28', o: 'vest', h: 'short', x: 'band', legs: '#22304e' }, guard2: { coat: '#2e5a9a', hair: '#6a4028', o: 'vest', h: 'pony', legs: '#22304e' }, florist: { coat: '#e88ab0', hair: '#4a3020', o: 'long', h: 'long', legs: '#f0e8dc' }, teaman: { coat: '#5a7a4a', hair: '#9a9298', o: 'festival', h: 'side', legs: '#3a4a34' }, peddler: { coat: '#9a5a34', hair: '#3a2a24', o: 'hoodie', x: 'pack', h: 'messy', legs: '#5a4a3a' },
+  mei: { coat: '#58a848', hair: '#4a2a20', h: 'buns', o: 'skirt', legs: '#f0e2b8' }, bo: { coat: '#f0b820', hair: '#604030', h: 'messy', o: 'hoodie', x: 'glasses', legs: '#2a3050' },
 };
 const MAPS = {};
 {
@@ -21,15 +25,15 @@ const MAPS = {};
 
   t = room(16, 10); area(t, 5, 4, 5, 1, 'k'); put(t, 'd', [7, 9]);
   MAPS.clinic = { name: 'SPIRIT CLINIC', t, music: 'town', indoor: true, wall: 'clinic', floor: 'clinic', rugs: [[6, 6, 3, 3, '#f2a0b8', '#fff4f8']], litter: [['tomes', 1.3, 7.3], ['toy', 4.3, 7.6]], exits: { '7,9': ['town', 22, 16, 'down'] },
-    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.nurse, talk: clinic }, { x: 4, y: 6, dir: 'right', look: LOOK.elder, talk: () => say('WATER DOUSES FIRE. FIRE BURNS GRASS. GRASS DRINKS WATER. LEARN THOSE THREE FIRST, AND YOU WILL VISIT HERE LESS OFTEN.') }] };
+    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.nurse, talk: clinic }, { x: 4, y: 6, dir: 'right', look: LOOK.auntie, talk: () => say('WATER DOUSES FIRE. FIRE BURNS GRASS. GRASS DRINKS WATER. LEARN THOSE THREE FIRST, AND YOU WILL VISIT HERE LESS OFTEN.') }] };
   furnish(MAPS.clinic, [['medcab', 1, 2, 'BALMS, TONICS AND PLASTERS IN EVERY SIZE.'], ['medcab', 3, 2, 'A LABEL SAYS: FOR VERY SMALL WINGS.'], ['healer', 9, 2, 'SIX LOTUS PADS, ONE FOR EACH OF YOUR SPIRITS. THEY FEEL WARM.'], ['aquarium', 12, 2, 'THREE GOLDFISH, VERY PLEASED WITH THEMSELVES.'], ['plant', 14, 2],
     ['ccntbell', 5, 4], ['ccnt', 6, 4], ['ccntpc', 7, 4], ['ccnt', 8, 4], ['ccntbell', 9, 4], ['sofa', 1, 6, 'THE WAITING SOFA. SOMEBODY LEFT A LITTLE FUR ON IT.'], ['cot', 11, 5, 'A CLEAN BED FOR A TIRED SPIRIT.'], ['drip', 13, 5, 'BEEP. BEEP. A STEADY, HAPPY HEARTBEAT.'], ['cot', 11, 7, 'THE BLANKET HAS TINY FLOWERS ON IT.'], ['drip', 13, 7, 'BEEP. BEEP. ALL IS WELL.'], ['plant', 1, 8], ['plant', 14, 8]],
     [['lotus', 5]]);
 
   t = room(16, 10); area(t, 5, 4, 5, 1, 'k'); put(t, 'd', [7, 9]);
   MAPS.store = { name: 'SPIRIT STORE', t, music: 'town', indoor: true, wall: 'store', floor: 'store', rugs: [[6, 6, 3, 3, '#c8343e']], exits: { '7,9': ['town', 29, 16, 'down'] },
-    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.seller, talk: shop }, { x: 10, y: 6, dir: 'right', look: LOOK.girl, talk: () => say('A GOLD ENVELOPE WORKS BETTER THAN A RED ONE, AND A JADE ONE WORKS BETTER STILL. TIRE THE SPIRIT OUT FIRST!') }] };
-  furnish(MAPS.store, [['envrack', 1, 2, 'RED, GOLD AND JADE ENVELOPES, STACKED IN NEAT ROWS.'], ['baskets', 4, 2, 'SHOPPING BASKETS. TAKE ONE, OR WEAR ONE.'], ['cooler', 9, 2, 'COLD LYCHEE SODA AND PLUM JUICE.'], ['medrack', 11, 2, 'TONICS, TEAS AND BALMS. THE BOTTOM SHELF SMELLS OF LOTUS.'], ['plant', 14, 2],
+    npcs: [{ x: 7, y: 3, dir: 'down', look: LOOK.seller, talk: shop }, { x: 10, y: 6, dir: 'right', look: LOOK.shopper, talk: () => say('A GOLD LANTERN WORKS BETTER THAN A RED ONE, AND A JADE ONE WORKS BETTER STILL. TIRE THE SPIRIT OUT FIRST!') }] };
+  furnish(MAPS.store, [['envrack', 1, 2, 'RED, GOLD AND JADE LANTERN BALLS, STACKED IN NEAT ROWS.'], ['baskets', 4, 2, 'SHOPPING BASKETS. TAKE ONE, OR WEAR ONE.'], ['cooler', 9, 2, 'COLD LYCHEE SODA AND PLUM JUICE.'], ['medrack', 11, 2, 'TONICS, TEAS AND BALMS. THE BOTTOM SHELF SMELLS OF LOTUS.'], ['plant', 14, 2],
     ['sjar', 5, 4], ['scnt', 6, 4], ['sreg', 7, 4], ['scnt', 8, 4], ['sjar', 9, 4], ['gondola', 2, 6, 'GINGER CANDY ON TOP, GINSENG BELOW.'], ['gondola', 2, 8, 'TODAY ONLY: THE SAME PRICES AS EVERY DAY.'], ['gondola', 11, 6, 'CANDY SHAPED LIKE BUDBAO. IT IS ALMOST TOO CUTE TO EAT.'], ['crates', 12, 8, 'NEW STOCK. ONE OF THE BOXES IS PURRING.'], ['plant', 14, 8]],
     [['sale', 5.5]]);
 
@@ -41,49 +45,46 @@ const MAPS = {};
     ['desk', 13, 8, 'THE RESEARCH DESK. CUPS OF COLD TEA HOLD DOWN THE PAPERS.'], ['plant', 1, 9], ['plant', 16, 9], ['books', 15, 7, 'A SHELF OF OLD SPIRIT DEX NOTEBOOKS.']],
     [['chart', 7], ['board', 8]]);
 
+  t = room(14, 9); put(t, 'd', [6, 8]);
+  MAPS.flowers = { name: "MRS. FANG'S HOUSE", t, music: 'town', indoor: true, wall: 'home', floor: 'wood', rugs: [[5, 5, 3, 2, '#3f8a7a', '#d8f4e8']], litter: [['leaves', 9.2, 5.4], ['slippers', 7.6, 7.1]], exits: { '6,8': ['town', 26, 26, 'down'] },
+    npcs: [{ x: 8, y: 4, dir: 'down', look: LOOK.florist, talk: () => say(G.flags.won ? 'MRS. FANG: THE LANTERNS ARE LIT, AND EVERY FLOWER SOLD. WHAT A NEW YEAR!' : 'MRS. FANG: I JUST CAME HOME FROM THE FLOWER MARKET. PEACH BLOSSOMS FOR LUCK, KUMQUATS FOR GOLD. TAKE A DEEP BREATH!') }] };
+  furnish(MAPS.flowers, [['kitchen', 1, 2, 'A VASE OF PEACH BLOSSOMS WHERE THE SOUP POT SHOULD BE.'], ['planter', 5, 2, 'SEEDLINGS IN NEAT ROWS, ALL WITH NAMES.'], ['bonsai', 9, 2, 'A TINY PINE. IT IS OLDER THAN THE HOUSE.'], ['bed', 11, 3, 'THE QUILT HAS PEONIES ON IT.', 2], ['dining', 2, 5, 'RIBBON, SCISSORS AND HALF A BOUQUET.'], ['stool', 1, 5], ['plant', 1, 7], ['plant', 3, 7], ['plant', 10, 7], ['plant', 12, 7]], [['window', 3], ['scroll', 7]]);
+
   const L = layoutTown(), wait = () => say('WILD SPIRITS LIVE PAST THE GATE! VISIT PROFESSOR BONSAI IN THE GREENHOUSE LAB FIRST.');
   MAPS.town = { name: 'LANTERN VILLAGE', t: L.t, g: L.g, P: L.P, music: 'town', day: true,
     b: [{ x: 4, y: 3, w: 7, h: 5, door: 3, style: 'house', wall: '#f2e6cc', roof: '#c25a3a', sign: 'HOME', to: ['home', 7, 8] },
       { x: 13, y: 3, w: 10, h: 5, door: 4, style: 'lab', sign: 'BONSAI LAB', to: ['lab', 8, 9] },
       { x: 19, y: 11, w: 6, h: 5, door: 3, style: 'clinic', sign: 'SPIRIT CLINIC', to: ['clinic', 7, 8] },
       { x: 26, y: 11, w: 6, h: 5, door: 3, style: 'store', sign: 'SPIRIT STORE', to: ['store', 7, 8] },
-      { x: 23, y: 22, w: 6, h: 4, door: 3, style: 'house', wall: '#dfe6d8', roof: '#3f8a7a', shut: 'A NOTE ON THE DOOR: GONE TO THE FLOWER MARKET. BACK BEFORE MIDNIGHT!' }],
+      { x: 23, y: 22, w: 6, h: 4, door: 3, style: 'house', wall: '#dfe6d8', roof: '#3f8a7a', to: ['flowers', 6, 7] }],
     signs: { '28,8': 'A BENCH FACING THE SPRING. THE WATER SOUNDS LIKE APPLAUSE.', '29,8': 'A BENCH FACING THE SPRING. THE WATER SOUNDS LIKE APPLAUSE.', '19,8': 'BONSAI LAB. SPIRITS WELCOME. PLEASE DO NOT WATER THE PROFESSOR.', '33,15': 'LANTERN VILLAGE. EAST: LYCHEE PARK.', ...Object.fromEntries([[20, 'LYCHEES, KUMQUATS AND POMELOS, PILED HIGH.'], [24, 'THE FISH LOOK AT YOU. YOU LOOK AT THE FISH.'], [29, 'BAMBOO STEAMERS FULL OF HOT BUNS. IT SMELLS AMAZING.']].flatMap(([x, s]) => [0, 1, 2].flatMap(i => [[`${x + i},19`, s], [`${x + i},20`, s]]))) },
     exits: { '35,16': ['park', 1, 12, 'right'], '35,17': ['park', 1, 13, 'right'] },
     npcs: [
       { x: 13, y: 12, dir: 'left', look: LOOK.kid, talk: () => say(G.flags.won ? 'THE LANTERNS ARE BACK! AND NIAN LET ME PET ITS HORN!' : 'HALF THE LANTERNS IN THE CITY WENT DARK LAST NIGHT. MY DAD SAYS IT IS THE WIRING. IT IS NOT THE WIRING.') },
       { x: 7, y: 22, dir: 'down', look: LOOK.elder, talk: () => say('I REMEMBER WHEN THIS WAS ALL FISHING BOATS. THE LAKE STILL REMEMBERS TOO. SIT A WHILE.') },
       { x: 6, y: 22, dir: 'down', look: LOOK.prof, gone: () => G.party.length || !G.flags.hunt || G.flags.prof, talk() { return pavilion(this); } },
-      { x: 19, y: 22, dir: 'left', look: LOOK.drummer, talk: () => say('BIG MOVES COST QI. YOU GET 2 BACK EACH TURN, SO BUMP WHILE YOU CHARGE, THEN LET THE FIREWORKS GO!') },
-      { x: 23, y: 19, dir: 'up', look: LOOK.seller, talk: () => say('FRESH TODAY! FRESH EVERY DAY! THE SPIRIT STORE ACROSS THE LANE HAS ENVELOPES AND MEDICINE. THE CLINIC NEXT DOOR HEALS FOR FREE!') },
-      { x: 28, y: 19, dir: 'up', look: LOOK.host, talk: () => say('BUNS COME OUT AT DAWN, NOON AND WHENEVER SOMEBODY LOOKS SAD.') },
-      { x: 34, y: 16, dir: 'left', look: LOOK.host, gone: () => G.party.length, talk: wait }, { x: 34, y: 17, dir: 'left', look: LOOK.host, gone: () => G.party.length, talk: wait }] };
+      { x: 19, y: 22, dir: 'left', look: LOOK.fan, talk: () => say('EVERY MOVE HAS PP, AND THE BIG ONES RUN OUT FAST. SAVE THEM FOR WHEN IT COUNTS, THEN LET THE FIREWORKS GO!') },
+      { x: 23, y: 19, dir: 'up', look: LOOK.fishwife, talk: () => say('FRESH TODAY! FRESH EVERY DAY! THE SPIRIT STORE ACROSS THE LANE HAS LANTERN BALLS AND MEDICINE. THE CLINIC NEXT DOOR HEALS FOR FREE!') },
+      { x: 28, y: 19, dir: 'up', look: LOOK.baker, talk: () => say('BUNS COME OUT AT DAWN, NOON AND WHENEVER SOMEBODY LOOKS SAD.') },
+      { x: 34, y: 16, dir: 'left', look: LOOK.guard1, gone: () => G.party.length, talk: wait }, { x: 34, y: 17, dir: 'left', look: LOOK.guard2, gone: () => G.party.length, talk: wait }] };
 
-  t = grid(42, 22, ','); area(t, 0, 0, 42, 2, '#'); area(t, 0, 20, 42, 2, '#'); area(t, 0, 0, 1, 22, '#'); area(t, 41, 0, 1, 22, '#');
-  area(t, 0, 12, 12, 2, '='); area(t, 10, 5, 2, 9, '='); area(t, 10, 5, 14, 2, '='); area(t, 22, 5, 2, 12, '='); area(t, 22, 15, 12, 2, '='); area(t, 32, 9, 2, 8, '='); area(t, 32, 9, 10, 2, '=');
-  area(t, 3, 7, 6, 4, '"'); area(t, 3, 15, 8, 4, '"'); area(t, 13, 8, 8, 5, '"'); area(t, 14, 15, 6, 4, '"'); area(t, 25, 3, 7, 5, '"'); area(t, 25, 10, 6, 4, '"'); area(t, 35, 12, 5, 6, '"');
-  for (let y = 2; y < 5; y++) for (const x of [1, 12 + y, 20, 33]) t[y][x] = '#';
-  put(t, '#', [9, 9], [12, 14], [13, 13], [21, 9], [21, 13], [24, 12], [31, 12], [34, 13], [34, 14], [28, 18], [29, 18], [9, 3], [5, 4], [36, 4], [37, 6]);
-  area(t, 4, 3, 4, 2, '~'); put(t, 'G', [40, 9], [40, 10]); put(t, '#', [40, 8], [40, 11], [39, 8], [39, 11]);
+  t = grid(42, 22, 'g'); // drawn in wilds.js
   MAPS.park = { name: 'LYCHEE PARK', t, music: 'park',
-    enc: { rate: .13, lv: [3, 7], list: ['masquit', 'masquit', 'masquit', 'chirpeak', 'chirpeak', 'chirpeak', 'mulbit', 'mulbit', 'mulbit', 'candelarva', 'candelarva', 'candelarva', 'gnawbu', 'gnawbu', 'gnawbu', 'spindrel', 'towhistle', 'noctivet'] },
+    enc: { rate: .13, lv: [3, 7], list: ['masquit', 'chirpeak', 'mulbit'] },
     exits: { '0,12': ['town', 34, 16, 'left'], '0,13': ['town', 34, 17, 'left'], '41,9': ['bay', 1, 8, 'right'], '41,10': ['bay', 1, 9, 'right'] },
     npcs: [
-      { x: 15, y: 4, dir: 'down', look: LOOK.kid, trainer: { id: 'w1', name: 'KEEPER MEI', team: [['mulbit', 5], ['chirpeak', 5]], money: 80, intro: 'I KEEP THE GREEN LANTERN! SHOW ME YOUR SPIRITS ARE HAPPY!', outro: 'THEY LOVE YOU! TAKE THE GREEN FLAME.' } },
-      { x: 24, y: 9, dir: 'left', look: LOOK.coder, trainer: { id: 'w2', name: 'KEEPER BO', team: [['candelarva', 7], ['gnawbu', 8]], money: 120, intro: 'I KEEP THE SILVER LANTERN. I ALSO WROTE ITS FIRMWARE. DEFEND YOURSELF.', outro: 'UNEXPECTED RESULT. TAKE THE SILVER FLAME.' } },
-      { x: 34, y: 11, dir: 'left', look: LOOK.drummer, trainer: { id: 'w3', name: 'KEEPER DRUM', team: [['masquit', 9], ['towhistle', 10]], money: 160, intro: 'BOOM! BOOM! I KEEP THE RED LANTERN! FEEL THE BEAT!', outro: 'WHAT A RHYTHM! TAKE THE RED FLAME.' } }] };
+      { x: 15, y: 4, dir: 'down', look: LOOK.mei, trainer: { id: 'w1', name: 'KEEPER MEI', team: [['mulbit', 5], ['chirpeak', 5]], money: 80, intro: 'I KEEP THE GREEN LANTERN! SHOW ME YOUR SPIRITS ARE HAPPY!', outro: 'THEY LOVE YOU! TAKE THE GREEN FLAME.' } },
+      { x: 24, y: 9, dir: 'left', look: LOOK.bo, trainer: { id: 'w2', name: 'KEEPER BO', team: [['candelarva', 7], ['gnawbu', 8]], money: 120, intro: 'I KEEP THE SILVER LANTERN. I ALSO WROTE ITS FIRMWARE. DEFEND YOURSELF.', outro: 'UNEXPECTED RESULT. TAKE THE SILVER FLAME.' } },
+      { x: 34, y: 11, dir: 'left', look: LOOK.drummer, trainer: { id: 'w3', name: 'KEEPER DRUM', team: [['masquit', 9], ['chirpeak', 10]], money: 160, intro: 'BOOM! BOOM! I KEEP THE RED LANTERN! FEEL THE BEAT!', outro: 'WHAT A RHYTHM! TAKE THE RED FLAME.' } }] };
 
-  t = grid(34, 18, '.'); area(t, 0, 0, 34, 4, '~'); area(t, 0, 4, 34, 1, 'F'); area(t, 0, 16, 34, 2, '#'); area(t, 0, 0, 1, 18, '#'); area(t, 33, 0, 1, 18, '#');
-  area(t, 0, 8, 28, 2, '='); area(t, 7, 11, 8, 4, '"'); area(t, 17, 11, 7, 4, '"'); area(t, 12, 5, 7, 2, '"');
-  put(t, 'L', [4, 6], [10, 6], [21, 6], [25, 6], [25, 11], [31, 6], [31, 11]); put(t, 'K', [6, 6], [23, 6], [16, 11], [16, 13]);
-  area(t, 26, 5, 1, 3, 'K'); area(t, 26, 10, 1, 6, 'K'); area(t, 27, 7, 5, 4, 'r');
+  t = grid(34, 18, 'g'); // drawn in wilds.js
   MAPS.bay = { name: 'BAY PROMENADE', t, music: 'park',
-    enc: { rate: .13, lv: [9, 13], list: ['skipwatt', 'skipwatt', 'skipwatt', 'skipwatt', 'masquit', 'masquit', 'chirpeak', 'chirpeak', 'longlume', 'longlume', 'mangrohm'] },
+    enc: { rate: .13, lv: [9, 13], list: ['candelarva', 'gnawbu'], wet: ['skipwatt'] },
     exits: { '0,8': ['park', 39, 9, 'left'], '0,9': ['park', 39, 10, 'left'] },
     npcs: [
-      { x: 4, y: 11, dir: 'up', look: LOOK.host, talk: teahouse },
-      { x: 5, y: 11, dir: 'up', look: LOOK.seller, talk: shop },
-      { x: 20, y: 7, dir: 'down', look: LOOK.diver, trainer: { id: 'w4', name: 'DIVER JUN', team: [['spindrel', 11], ['skipwatt', 12], ['longlume', 13]], money: 260, intro: 'NIAN IS SLEEPING ON THE PLAZA. IF YOU CANNOT BEAT ME, DO NOT WAKE IT!', outro: 'ALL RIGHT. YOU MIGHT ACTUALLY BE READY.' } },
+      { x: 4, y: 11, dir: 'up', look: LOOK.teaman, talk: teahouse },
+      { x: 5, y: 11, dir: 'up', look: LOOK.peddler, talk: shop },
+      { x: 20, y: 7, dir: 'down', look: LOOK.diver, trainer: { id: 'w4', name: 'DIVER JUN', team: [['spindrel', 10], ['skipwatt', 12], ['candelarva', 13]], money: 260, intro: 'NIAN IS SLEEPING ON THE PLAZA. IF YOU CANNOT BEAT ME, DO NOT WAKE IT!', outro: 'ALL RIGHT. YOU MIGHT ACTUALLY BE READY.' } },
       { x: 30, y: 8, big: 'nian', gone: () => G.flags.won, talk: nianFight }] };
 }
 for (const id in MAPS) { const m = MAPS[id]; m.id = id; m.h = m.t.length; m.w = m.t[0].length; m.b = m.b || []; }
@@ -97,7 +98,7 @@ function tileAt(x, y) { const m = map(), c = m.t[y] && m.t[y][x]; return c === '
 function buildingAt(x, y) { return map().b.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); }
 function blocked(x, y) { const c = tileAt(x, y); return !c || SOLID.has(c) || !!buildingAt(x, y) || !!npcAt(x, y); }
 
-function healAll() { G.party.forEach(m => { m.hp = maxHp(m); }); }
+function healAll() { G.party.forEach(m => { m.hp = maxHp(m); m.pp = {}; m.st = null; }); }
 function gain(sp, lv) {
   const m = makeMon(sp, lv); receive(m); return m;
 }
@@ -133,7 +134,7 @@ async function nianFight() {
 }
 async function trainerFight(n) {
   const T = n.trainer; await say(`${T.name}: ${T.intro}`);
-  const r = await battle(T.team.map(a => makeMon(...a)), { name: T.name });
+  const r = await battle(T.team.map(a => makeMon(...a)), { name: T.name, look: n.look });
   if (r !== 'win') return blackout();
   G.flags[T.id] = 1; G.money += T.money; await say(`${T.name}: ${T.outro}`); await say(`YOU GOT ${T.money} YUAN!`);
   if (flames() === 3 && T.id !== 'w4') await say('ALL THREE FLAMES BURN TOGETHER. THE BAY GATE IN THE EAST IS OPEN!');

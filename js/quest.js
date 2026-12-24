@@ -35,7 +35,7 @@ function goal() {
 }
 // The next spot to head for: the target itself, or the door or road that leads towards it
 function waypoint(g) {
-  if (!g.map) return null; if (g.map === G.map) return { x: g.x, y: g.y, up: g.map === 'bay' && g.x === 30 ? 44 : 14 };
+  if (!g.map) return null; if (g.map === G.map) return { x: g.x, y: g.y, up: g.map === 'bay' && g.x === 30 ? 100 : 14 };
   const q = [[G.map, null]], seen = new Set([G.map]);
   for (const [id, first] of q) { const M = MAPS[id], ways = [...M.b.filter(b => b.to).map(b => [b.to[0], { x: b.x + b.door, y: b.y + b.h - 1, up: 3 }]), ...Object.entries(M.exits).map(([k, e]) => { const [x, y] = k.split(',').map(Number); return [e[0], { x, y, up: 4 }]; })]; for (const [to, w] of ways) { if (seen.has(to)) continue; seen.add(to); if (to === g.map) return first || w; q.push([to, first || w]); } }
   return null;

@@ -88,16 +88,17 @@ function paintGround(m) {
     const fx = x * 16 + 2 + rand(x * 5 + i, y) * 12, fy = y * 16 + 3 + rand(x, y * 5 + i) * 9, k = ['#ff6f86', '#ffffff', '#ffd54a', '#b98cf2'][(x + y * 2 + (i > 2)) % 4];
     el(fx + .5, fy + 5, 2, 1, 'rgba(20,70,40,.35)'); r(fx, fy + 1, .5, 4, '#2f7a3a'); r(fx + .5, fy + 3, 1.5, .5, '#4fa04a'); for (const [a, e] of [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3]]) el(fx + .3 + a, fy + e, 1.1, 1.1, k); el(fx - 1, fy - 1, .5, .5, '#ffffff'); el(fx + .3, fy, .7, .7, '#ff9a2e');
   }
-  for (const [x, y] of [[3, 20], [10, 24], [4, 25], [11, 19], [2, 19], [3.4, 20.6], [11, 23], [12, 21], [2.4, 22], [3, 23.4], [10.6, 21], [9.4, 25.6], [27.6, 6.6], [30.4, 6.2]]) { const X = x * 16, Y = y * 16; el(X + 1, Y + 1.5, 7, 3.4, 'rgba(10,50,90,.35)'); el(X, Y, 7, 3.4, '#2f8a55'); el(X - .5, Y - .5, 6, 2.6, '#58b464'); r(X, Y - 3, 1, 3, '#2f8a55'); for (const a of [-2.4, 0, 2.4]) el(X + 3 + a, Y - 2, 1.4, 2.4, a ? '#ff8fc0' : '#ffc4de'); el(X + 3, Y - 2, .8, .8, GOLD); }
+  for (const [x, y] of [[3, 20], [10, 24], [4, 25], [11, 19], [2, 19], [3.4, 20.6], [11, 23], [12, 21], [2.4, 22], [3, 23.4], [10.6, 21], [9.4, 25.6], [27.6, 6.6], [30.4, 6.2]]) if (TILE_GROUP.water.has((g[y | 0] || [])[x | 0])) { const X = x * 16, Y = y * 16; el(X + 1, Y + 1.5, 7, 3.4, 'rgba(10,50,90,.35)'); el(X, Y, 7, 3.4, '#2f8a55'); el(X - .5, Y - .5, 6, 2.6, '#58b464'); r(X, Y - 3, 1, 3, '#2f8a55'); for (const a of [-2.4, 0, 2.4]) el(X + 3 + a, Y - 2, 1.4, 2.4, a ? '#ff8fc0' : '#ffc4de'); el(X + 3, Y - 2, .8, .8, GOLD); }
   // soft cast shadows
   b.c.fillStyle = 'rgba(24,30,70,.26)';
-  for (const h of m.b) { const X = h.x * 16, Y = h.y * 16, w = h.w * 16, q = h.h * 16; b.c.beginPath(); b.c.moveTo(X + w, Y + 14); b.c.lineTo(X + w + 11, Y + 24); b.c.lineTo(X + w + 11, Y + q + 5); b.c.lineTo(X + 6, Y + q + 5); b.c.lineTo(X, Y + q); b.c.lineTo(X + w, Y + q); b.c.fill(); }
+  for (const h of m.b) { if (h.art) continue; const X = h.x * 16, Y = h.y * 16, w = h.w * 16, q = h.h * 16; b.c.beginPath(); b.c.moveTo(X + w, Y + 14); b.c.lineTo(X + w + 11, Y + 24); b.c.lineTo(X + w + 11, Y + q + 5); b.c.lineTo(X + 6, Y + q + 5); b.c.lineTo(X, Y + q); b.c.lineTo(X + w, Y + q); b.c.fill(); }
   return b.cv;
 }
 
 function drawGround(c, m, ox, oy, t) {
   if (!PROP.tree) { buildProps(); buildNature(); }
-  if (!m.ground) { m.b.forEach(b => { b.pic = polish(refine(buildHouse(b)), .5); const x = b.pic.getContext('2d'); for (const [s, X, Y, k] of b.signs || []) x.drawImage(glyphs(s, k), Math.round(X * 2), Math.round(Y * 2) - 15); // sharp lettering on the signs
+  if (m.build) { m.build(); m.build = null; } // things only this town has
+  if (!m.ground) { m.b.forEach(b => { if (b.art) return; b.pic = polish(refine(buildHouse(b)), .5); const x = b.pic.getContext('2d'); for (const [s, X, Y, k] of b.signs || []) x.drawImage(glyphs(s, k), Math.round(X * 2), Math.round(Y * 2) - 15); // sharp lettering on the signs
  }); m.ground = paintGround(m); }
   c.drawImage(m.ground, -ox, -oy, m.w * 16, m.h * 16);
   const g = m.g || m.t; for (let y = Math.max(0, oy >> 4); y < m.h && y * 16 < oy + 180; y++) for (let x = Math.max(0, ox >> 4); x < m.w && x * 16 < ox + 320; x++) {
@@ -106,7 +107,7 @@ function drawGround(c, m, ox, oy, t) {
   }
 }
 function mapProps(c, m, ox, oy) {
-  return m.P.filter(p => { const i = PROP[p.k]; return p.x + i.w > ox && p.x < ox + 320 && p.y > oy && p.y - i.h < oy + 180; }).map(p => ({ y: p.foot, f: () => { const i = PROP[p.k]; p.cut ? c.drawImage(i.cv, 0, 0, p.cut * 2, i.h * 2, p.x - ox, p.y - i.h - oy, p.cut, i.h) : c.drawImage(i.cv, p.x - ox, p.y - i.h - oy, i.w, i.h); } }));
+  return m.P.filter(p => { if (p.gone && p.gone()) return false; const i = PROP[p.k]; return p.x + i.w > ox && p.x < ox + 320 && p.y > oy && p.y - i.h < oy + 180; }).map(p => ({ y: p.foot, f: () => { const i = PROP[p.k]; p.cut ? c.drawImage(i.cv, 0, 0, p.cut * 2, i.h * 2, p.x - ox, p.y - i.h - oy, p.cut, i.h) : c.drawImage(i.cv, p.x - ox, p.y - i.h - oy, i.w, i.h); } }));
 }
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Soft shading made of dithered pixels: f(x, y) gives the strength from 0 to 1, drawn in a few even steps
@@ -152,7 +153,7 @@ function personPic(look, dir, step) {
   if (!rear && style === 'long') P(side ? (X, Y) => X >= 5 + Math.sin(Y * .35) * .8 && X < 14 && Y >= 9 && Y < 33 - Math.abs(X - 9) * .5 : (X, Y) => Math.abs(X - 15.5) < 10 - (Y > 26 ? (Y - 26) * .25 : 0) && Y >= 9 && Y < 31, [hair[1], hair[2], hair[2], hair[3]]);
   if (x === 'pack') { const b = ramp('#9a6238'); if (side) { cloth(5, 25, 8, 12, b); box(6, 31, 5, 4, b[2]); } else if (front) cloth(7, 26, 18, 9, b); }
   // arms and torso
-  const hem = skirt ? 31 : o === 'lab' ? 42 : 38, bareArm = o === 'tee';
+  const hem = skirt ? 31 : o === 'lab' ? 42 : o === 'long' ? 44 : 38, bareArm = o === 'tee';
   const arm = (x1, y1, x2, y2, far) => { const mx = x1 + (x2 - x1) * .45, my = y1 + (y2 - y1) * .45; if (bareArm) { limb(mx, my, x2, y2, 3, TONE, far); limb(x1, y1, mx, my, 4, sleeve, far); } else limb(x1, y1, x2, y2, 4, sleeve, far); if (o === 'festival' || o === 'jacket') box(Math.round(x2 - 2), Math.round(y2 - 1), 4, 1, (o === 'festival' ? gold : white)[far ? 2 : 1]); box(Math.round(x2 - 1.5), Math.round(y2 + 1), 3, 3, TONE[far ? 2 : 1]); px(x2 - 1.5, y2 + 1, TONE[far ? 2 : 0]); px(x2 + .8, y2 + 3, TONE[2]); };
   const bottom = () => { if (skirt) { cloth(side ? 11 : 10, 31, side ? 9 : 12, 9, leg, 3); box(side ? 11 : 10, 31, side ? 9 : 12, 1, gold[1]); } };
   if (side) {
@@ -172,6 +173,11 @@ function personPic(look, dir, step) {
     } else { if (o === 'hoodie') for (let Y = 23; Y < 30; Y++) for (let X = 9; X < 23; X++) if (inE(X, Y, 15.5, 24, 6.5, 5.5)) px(X, Y, coat[Y > 27 ? 3 : 2]); if (o === 'festival') { box(10, hem - 2, 12, 1, gold[1]); box(14, 28, 4, 4, gold[1]); box(15, 29, 2, 2, coat[2]); } if (o === 'apron') { box(10, 32, 12, 1, white[1]); box(14, 32, 4, 3, white[1]); } if (o === 'tee') box(10, 29, 12, 3, white[2]); }
     if (x === 'pack') { const b = ramp('#9a6238'); if (front) { box(11, 24, 1, 9, b[1]); box(20, 24, 1, 9, b[2]); } else { cloth(9, 24, 14, 13, b); box(9, 24, 14, 2, b[0]); cloth(11, 31, 10, 5, [b[1], b[2], b[3], b[3]]); box(15, 30, 2, 2, gold[1]); } }
   }
+  if (o === 'long') {
+    if (side) { box(18, 25, 1, 18, gold[1]); box(12, 23, 7, 2, coat[0]); box(11, 42, 9, 1, gold[1]); box(12, 30, 5, 1, gold[2]); }
+    else if (front) { cloth(14, 24, 4, 14, white); box(14, 26, 4, 1, white[2]); box(13, 24, 1, 20, gold[1]); box(18, 24, 1, 20, gold[2]); box(14, 36, 4, 8, leg[1]); box(14, 35, 4, 1, gold[1]); box(11, 22, 3, 5, coat[0]); box(18, 22, 3, 5, coat[2]); px(11, 30, gold[0]); px(20, 30, gold[0]); box(10, 43, 3, 1, gold[1]); box(19, 43, 3, 1, gold[1]); }
+    else { box(10, 43, 12, 1, gold[1]); box(15, 34, 1, 9, coat[3]); for (const [a, b2, w] of [[14, 26, 4], [13, 27, 2], [18, 27, 1], [13, 29, 5], [17, 30, 2], [13, 31, 5]]) box(a, b2, w, 1, red[1]); }
+  }
   // neck and scarf, then the head
   if (!rear) { box(side ? 14 : 14, 21, 4, 4, TONE[2]); box(side ? 14 : 14, 21, 4, 1, TONE[3]); }
   if (x === 'scarf') { cloth(side ? 11 : 10, 22, side ? 9 : 12, 4, red); if (!rear) cloth(side ? 11 : 19, 25, 3, 8, red); }
@@ -186,20 +192,23 @@ function personPic(look, dir, step) {
     }
   }
   // hair on the head: every shape overlaps the skull, so it stays attached in all directions
-  const fr = { short: X => 10.5 + (X % 4 < 2 ? 1 : 0), messy: X => 10 + [0, 2, 3, 1, 0, 2, 4, 2, 0, 1, 3, 2, 0, 2, 3, 1][(X + 7) % 16] * .8, spiky: X => 9.5 + Math.abs((X + 1) % 5 - 2) * 1.1, side: X => 9 + Math.max(0, 21 - X) * .42, buns: X => 11.5 + (Math.abs(X - 15.5) > 5.4 ? 3 : (X % 3 === 0 ? .8 : 0)), long: X => 8 + Math.abs(X - 17) * .75, pony: X => 8.5 + Math.max(0, X - 11) * .42 }[style];
+  const fr = { short: X => 10.5 + (X % 4 < 2 ? 1 : 0), messy: X => 10 + [0, 2, 3, 1, 0, 2, 4, 2, 0, 1, 3, 2, 0, 2, 3, 1][(X + 7) % 16] * .8, spiky: X => 9.5 + Math.abs((X + 1) % 5 - 2) * 1.1, side: X => 9 + Math.max(0, 21 - X) * .42, buns: X => 11.5 + (Math.abs(X - 15.5) > 5.4 ? 3 : (X % 3 === 0 ? .8 : 0)), long: X => 8 + Math.abs(X - 17) * .75, pony: X => 8.5 + Math.max(0, X - 11) * .42, sweep: X => 7.5 + Math.max(0, X - 17) * .55 }[style];
   let top;
   if (rear) top = (X, Y) => inE(X, Y, 15.5, 11.5, 10, 10.5) || (Math.abs(X - 15.5) < 8.5 - Math.max(0, Y - 19) * .8 && Y > 10 && Y < 24);
-  else if (side) { const line = { short: 11, messy: 11, spiky: 10, side: 12, buns: 11.5, long: 11, pony: 10.5 }[style]; top = (X, Y) => (inE(X, Y, 14.5, 11, 9.8, 9.8) && (X < 13 || Y < line + (X > 15 ? Math.sin(X * 1.9) * .9 : 0) + (X < 16 ? 3 : 0) - (X > 21 ? 1 : 0))) || (X >= 6 && X < 13 && Y > 10 && Y < 21 - Math.max(0, 9 - X) * .8); }
+  else if (side) { const line = { short: 11, messy: 11, spiky: 10, side: 12, buns: 11.5, long: 11, pony: 10.5, sweep: 8 }[style]; top = (X, Y) => (inE(X, Y, 14.5, 11, 9.8, 9.8) && (X < 13 || Y < line + (X > 15 ? Math.sin(X * 1.9) * .9 : 0) + (X < 16 ? 3 : 0) - (X > 21 ? 1 : 0))) || (X >= 6 && X < 13 && Y > 10 && Y < 21 - Math.max(0, 9 - X) * .8); }
   else top = (X, Y) => inE(X, Y, 15.5, 11, 10, 10) && (Y < fr(X) || (Math.abs(X - 15.5) > 7.6 && Y < (style === 'short' || style === 'spiky' || style === 'side' ? 14 : 17)));
   const L = [top];
   if (style === 'messy') L.push(...(side ? [[8, 4, 3, 0, 7], [13, 2, 9, -3, 7], [18, 3, 18, -2, 7], [21, 5, 25, 2, 6], [6, 10, 1, 9, 7], [7, 15, 2, 16, 6]] : [[9, 5, 4, 1, 7], [13, 2, 10, -3, 7], [18, 2, 20, -3, 7], [22, 5, 27, 2, 7], [7, 10, 3, 9, 6], [24, 10, 28, 9, 6]]).map(a => tuft(...a)));
   if (style === 'spiky') L.push(...(side ? [[8, 5, 1, 1, 8], [12, 3, 8, -4, 8], [17, 3, 17, -4, 8], [21, 5, 26, -1, 8], [6, 11, 0, 10, 8]] : [[8, 6, 2, 1, 8], [12, 3, 9, -4, 8], [16, 2, 16, -4, 8], [20, 3, 23, -4, 8], [23, 6, 29, 1, 8]]).map(a => tuft(...a)));
+  if (style === 'sweep') L.push(...(side ? [[12, 6, 2, 0, 9], [16, 5, 9, -2, 9], [20, 5, 17, -2, 8], [22, 6, 24, 0, 6], [7, 9, 1, 7, 8]] : [[20, 6, 27, 0, 9], [16, 5, 21, -2, 9], [12, 5, 13, -2, 8], [8, 7, 5, 1, 7], [23, 9, 29, 6, 7]]).map(a => tuft(...a)));
   if (style === 'side' && !rear) L.push(tuft(20, 4, 7, 13, 7)); if (style === 'buns') for (const X of side ? [8] : [6, 25]) L.push((a, b) => inE(a, b, X, 1.5, 4.6, 4.4));
   if (style === 'pony') { if (side) L.push(any([tuft(9, 9, 1, 13, 9), (X, Y) => inE(X, Y, 4 - (Y - 16) * .06, 17, 3.4, 9)])); else if (rear) L.push((X, Y) => inE(X, Y, 15.5, 20, 4, 11.5)); else L.push((X, Y) => inE(X, Y, 26, 14, 2.8, 7) && X > 23); }
   if (style === 'long') { if (side) L.push((X, Y) => X >= 6 + Math.sin(Y * .35) * .8 && X < 13 - Math.max(0, Y - 22) * .2 && Y > 9 && Y < 32); else if (rear) L.push((X, Y) => Math.abs(X - 15.5) < 9.6 - Math.max(0, Y - 26) * .4 && Y > 9 && Y < 34 - (X % 3 === 0 ? 1 : 0)); else L.push((X, Y) => Math.abs(X - 15.5) > 7 && Math.abs(X - 15.5) < 10 && Y > 9 && Y < 29 - (X % 2)); }
   P(any(L), hair);
+  if (style === 'sweep') { const k = ramp('#e2333c'); if (front) P(any([tuft(17, 5, 22, -2, 5), tuft(18, 9, 21, 2, 5)]), k); if (side) P(any([tuft(17, 5, 11, -2, 5), tuft(18, 8, 15, 1, 5)]), k); if (rear) P(any([tuft(14, 6, 9, -1, 5)]), k); }
   if (style === 'buns') for (const X of side ? [5] : [3, 22]) box(X, 5, 6, 1, red[1]); if (style === 'pony') { if (side) box(6, 8, 2, 5, red[1]); else if (rear) box(12, 9, 8, 2, red[1]); else box(24, 8, 3, 2, red[1]); }
   // accessories
+  if (x === 'stud' && !rear) { if (side) { box(13, 18, 1, 2, gold[1]); } else { box(6, 18, 1, 2, gold[1]); } }
   if (x === 'nurse') { if (rear) box(11, 1, 9, 3, white[1]); else { const X = side ? 13 : 10; box(X, 0, side ? 9 : 12, 5, white[1]); box(X, 0, side ? 9 : 12, 1, white[0]); box(X, 4, side ? 9 : 12, 1, white[2]); const h = X + (side ? 5 : 5); box(h - 1, 1, 1, 2, '#f0648a'); box(h + 1, 1, 1, 2, '#f0648a'); box(h, 2, 1, 2, '#f0648a'); } }
   if (x === 'bun') { const X = side ? 7 : 15.5; P((a, b) => inE(a, b, X, 0, 4.5, 3.8), hair); box(Math.round(X - 3), 3, 6, 1, gold[1]); }
   if (x === 'band') { for (let X = 5; X < 27; X++) for (let j = 0; j < 3; j++) if (inE(X, 8 + j, side ? 14.5 : 15.5, 11, 10, 10)) px(X, 8 + j, red[j === 0 ? 0 : X > 21 ? 2 : 1]); if (side || rear) { limb(side ? 6 : 17, 10, side ? 2 : 19, 16, 2, red); } }
