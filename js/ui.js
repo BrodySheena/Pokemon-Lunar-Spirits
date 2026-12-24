@@ -1,6 +1,6 @@
 // ---- Text ----
 // Labels are written in capitals in the code and shown as "Title Case"; dialogue becomes normal sentences.
-const KEEP = new Set(['HP', 'XP']), SMALL = new Set(['of', 'the', 'a', 'to', 'and', 'in', 'on', 'for', 'from']);
+const KEEP = new Set(['HP', 'XP', 'PP', 'BRN', 'PSN', 'PAR', 'SLP']), SMALL = new Set(['of', 'the', 'a', 'to', 'and', 'in', 'on', 'for', 'from']);
 const isCaps = s => /[A-Z]/.test(s) && !/[a-z]/.test(s), up1 = s => s.charAt(0).toUpperCase() + s.slice(1), known = new Map();
 let RAW = ''; // the player's name is always shown exactly as typed
 function title(s) {
@@ -10,7 +10,7 @@ function title(s) {
 let NAMES = null;
 function sentence(s) {
   if (!isCaps(s)) return s;
-  if (!NAMES) { const L = [...DEX.map(d => d.name), ...Object.values(MOVES).map(m => m.name), ...Object.values(ITEMS).map(i => i.name + 'S'), ...Object.values(ITEMS).map(i => i.name), 'PROFESSOR BONSAI', 'BONSAI LAB', 'PROFESSOR', 'GRANDMA', 'NIAN', 'SHENZHEN', 'LANTERN VILLAGE', 'LYCHEE PARK', 'SPIRIT DEX', 'BAY GATE', "NEW YEAR'S EVE", 'NEW YEAR', 'KEEPER MEI', 'KEEPER BO', 'KEEPER DRUM', 'DIVER JUN', 'SHENMON: LUNAR SPIRITS', 'SPIRIT CLINIC', 'SPIRIT STORE', 'NURSE LIN', 'SHOPKEEPER', 'JIN', 'WEI', 'HP', 'XP', 'QI', 'THE DEX'].sort((a, b) => b.length - a.length); NAMES = new RegExp('\\b(' + L.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'); }
+  if (!NAMES) { const L = [...DEX.map(d => d.name), ...Object.values(MOVES).map(m => m.name), ...Object.values(ITEMS).map(i => i.name + 'S'), ...Object.values(ITEMS).map(i => i.name), 'PROFESSOR BONSAI', 'BONSAI LAB', 'PROFESSOR', 'GRANDMA', 'NIAN', 'SHENZHEN', 'LANTERN VILLAGE', 'LYCHEE PARK', 'SPIRIT DEX', 'BAY GATE', "NEW YEAR'S EVE", 'NEW YEAR', 'KEEPER MEI', 'KEEPER BO', 'KEEPER DRUM', 'DIVER JUN', 'SHENMON: LUNAR SPIRITS', 'SPIRIT CLINIC', 'SPIRIT STORE', 'NURSE LIN', 'SHOPKEEPER', 'JIN', 'WEI', 'HP', 'XP', 'PP', 'THE DEX'].sort((a, b) => b.length - a.length); NAMES = new RegExp('\\b(' + L.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'); }
   const keep = []; let v = s.replace(NAMES, m => { keep.push(m === 'THE DEX' ? 'the Dex' : title(m)); return `\u0001${keep.length - 1}\u0002`; }).toLowerCase();
   v = v.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i]).replace(/(^|[.!?:]\s+|\n)([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\bi\b(?=$|['\s,.!?])/g, 'I'); return v.replace(/@me/gi, () => myName());
 }
@@ -72,9 +72,16 @@ const modals = [];  // top one receives the keys
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const closeModal = m => modals.splice(modals.indexOf(m), 1);
 
+// Whoever is talking turns to you, and you (and your rival) turn to them.
+const VOICE = { GRANDMA: () => LOOK.granny, JIN: () => RIVAL, WEI: () => LOOK.coder, 'PROFESSOR BONSAI': () => LOOK.prof, 'NURSE LIN': () => LOOK.nurse, SHOPKEEPER: () => LOOK.seller };
+const towards = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y; return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'; };
+function faceSpeaker(who) {
+  if (!who || !G || B || step || mode !== 'world') return; const look = VOICE[who] && VOICE[who](), n = map().npcs.find(q => !q.big && !(q.gone && q.gone()) && (q.trainer ? q.trainer.name === who : look && q.look === look)); if (!n) return;
+  n.dir = towards(n, G); G.dir = towards(G, n); if (jin && jin !== n && jin.at === G.map) jin.dir = towards(jin, n);
+}
 function say(str) {
   return new Promise(done => {
-    const [who, body] = splitName(str), lines = wrap(body, 286 / BIG), m = {
+    const [who, body] = splitName(str), lines = wrap(body, 286 / BIG); faceSpeaker(who); const m = {
       at: 0, page: 0,
       draw(c, dt) {
         const show = lines.slice(m.page, m.page + 2), full = show.join('').length; m.at = Math.min(full, m.at + dt * .05); m.full = m.at >= full; dialog(c, show, who, m.at);
@@ -141,10 +148,10 @@ const hpColor = f => f > .5 ? '#6fd36a' : f > .22 ? GOLD : '#ff5a48';
 function monCard(c, m, x = 4, y = 4) {
   if (!m) return; const s = SPECIES[m.sp];
   panel(c, x, y, 150, 128); drawFit(c, m.sp, x + 7, y + 8, 38);
-  text(c, s.name, x + 50, y + 10, '#ffffff'); text(c, 'LV ' + m.lv, x + 50, y + 20, GOLD); chips(c, s.types, x + 143, y + 18);
+  text(c, s.name, x + 50, y + 10, '#ffffff'); text(c, 'LV ' + m.lv + (m.st ? '  ' + m.st : ''), x + 50, y + 20, GOLD); chips(c, s.types, x + 143, y + 18);
   bar(c, x + 50, y + 30, 90, m.hp / maxHp(m), hpColor(m.hp / maxHp(m))); text(c, `HP ${m.hp}/${maxHp(m)}`, x + 50, y + 37, CREAM);
   text(c, `ATK ${stat(m, 1) | 0}  DEF ${stat(m, 2) | 0}  SPD ${stat(m, 3) | 0}`, x + 10, y + 51, CREAM); text(c, `XP ${m.xp}/${xpNeed(m.lv)}`, x + 10, y + 61, CREAM);
-  movesOf(m).forEach((k, i) => { const v = MOVES[k]; text(c, v.name, x + 10, y + 75 + i * 10, TYPE_CHIP[v.el]); text(c, 'QI ' + v.cost, x + 118, y + 75 + i * 10, CREAM); });
+  movesOf(m).forEach((k, i) => { const v = MOVES[k]; text(c, v.name, x + 10, y + 75 + i * 10, TYPE_CHIP[v.el]); const p = `${ppOf(m, k)}/${v.pp}`; text(c, p, x + 142 - textW(p), y + 75 + i * 10, CREAM); });
 }
 const monLabel = m => `${nameOf(m)} LV${m.lv}${m.hp <= 0 ? ' (OUT)' : ''}`;
 const pickMon = (list, title, opts = {}) => choose(list.map(monLabel), { title, y: 4, side: (i, c) => monCard(c, list[i]), ...opts });
