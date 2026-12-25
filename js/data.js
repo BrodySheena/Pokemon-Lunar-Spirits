@@ -1,7 +1,7 @@
 // What each type hits hard, and what it struggles against.
-const STRONG = { FIRE: ['GRASS', 'BUG', 'STEEL'], WATER: ['FIRE', 'GROUND'], GRASS: ['WATER', 'GROUND'], ELECTRIC: ['WATER', 'FLYING'], GROUND: ['FIRE', 'STEEL', 'ELECTRIC'], FLYING: ['GRASS', 'BUG'], BUG: ['GRASS', 'DARK'], STEEL: ['FAIRY'], FAIRY: ['DARK'], DARK: [], NORMAL: [] };
-const WEAK = { FIRE: ['FIRE', 'WATER'], WATER: ['WATER', 'GRASS'], GRASS: ['FIRE', 'GRASS', 'FLYING', 'BUG', 'STEEL'], ELECTRIC: ['GRASS', 'ELECTRIC', 'GROUND'], GROUND: ['GRASS', 'BUG', 'FLYING'], FLYING: ['STEEL', 'ELECTRIC'], BUG: ['FIRE', 'FLYING', 'STEEL', 'FAIRY'], STEEL: ['FIRE', 'WATER', 'ELECTRIC', 'STEEL'], FAIRY: ['FIRE', 'STEEL'], DARK: ['DARK', 'FAIRY'], NORMAL: ['STEEL'] };
-const ELEMENT_COLOR = { FIRE: '#ff6b3d', WATER: '#4fb4ff', GRASS: '#6fd36a', NORMAL: '#d5c3a5', DARK: '#b79fd8', FLYING: '#a9c8f2', STEEL: '#c3cbe0', BUG: '#c3d84f', FAIRY: '#f5a6d0', GROUND: '#e0ac5c', ELECTRIC: '#ffd83d' };
+const STRONG = { FIRE: ['GRASS', 'STEEL', 'BUG'], WATER: ['FIRE', 'GROUND'], GRASS: ['WATER', 'GROUND'], NORMAL: [], DARK: [], FLYING: ['GRASS', 'BUG'], STEEL: ['FAIRY'], BUG: ['GRASS', 'DARK'], FAIRY: ['DARK', 'DRAGON'], GROUND: ['FIRE', 'STEEL', 'ELECTRIC'], ELECTRIC: ['WATER', 'FLYING'], DRAGON: ['DRAGON'] };
+const WEAK = { FIRE: ['FIRE', 'WATER', 'DRAGON'], WATER: ['WATER', 'GRASS', 'DRAGON'], GRASS: ['FIRE', 'GRASS', 'FLYING', 'STEEL', 'BUG', 'DRAGON'], NORMAL: ['STEEL'], DARK: ['DARK', 'FAIRY'], FLYING: ['STEEL', 'ELECTRIC'], STEEL: ['FIRE', 'WATER', 'STEEL', 'ELECTRIC'], BUG: ['FIRE', 'FLYING', 'STEEL', 'FAIRY'], FAIRY: ['FIRE', 'STEEL'], GROUND: ['GRASS', 'FLYING', 'BUG'], ELECTRIC: ['GRASS', 'GROUND', 'ELECTRIC', 'DRAGON'], DRAGON: ['STEEL', 'FAIRY'] };
+const ELEMENT_COLOR = { FIRE: '#ff6b3d', WATER: '#4fb4ff', GRASS: '#6fd36a', NORMAL: '#d5c3a5', DARK: '#b79fd8', FLYING: '#a9c8f2', STEEL: '#c3cbe0', BUG: '#c3d84f', FAIRY: '#f5a6d0', GROUND: '#e0ac5c', ELECTRIC: '#ffd83d', DRAGON: '#8f7cf4' };
 
 // pow: power   acc: hit chance (0 never misses)   pp: uses before a rest   fx: what else it does (odds in %)
 // anim, snd: how it looks and sounds   lunge: the user rushes in   first: goes before normal moves   crit: lands critical hits often
@@ -66,7 +66,43 @@ const MOVES = {
   stomp:    move('TREMOR STOMP', 'GROUND', 70, 95, 15, 'rocks', 'rumble'),
   redflame: move('STOLEN FLAME', 'FIRE', 75, 100, 15, 'stream', 'fire', { ...may('BRN', 10), dur: 1000 }),
   midnight: move('LAST MIDNIGHT', 'DARK', 95, 90, 5, 'shadow', 'growl', { dur: 1150 }),
+  slam:     move('BODY SLAM', 'NORMAL', 85, 95, 15, 'hit', 'thud', { ...L, ...may('PAR', 15) }),
+  parade:   move('PARADE CRASH', 'NORMAL', 110, 85, 5, 'rocks', 'thud', { ...L, dur: 1050 }),
+  tidehit:  move('TIDE STRIKE', 'WATER', 75, 95, 15, 'wave', 'water', L),
+  thorn:    move('THORN WHIP', 'GRASS', 60, 100, 20, 'vine', 'slash', L),
+  bloom:    move('PETAL STORM', 'GRASS', 90, 100, 10, 'leaf', 'wind', { dur: 1000 }),
+  joltfang: move('JOLT FANG', 'ELECTRIC', 60, 95, 20, 'bite', 'zap', { ...L, ...may('PAR', 15) }),
+  flamefist:move('FLAME FIST', 'FIRE', 75, 95, 15, 'ember', 'fire', { ...L, ...may('BRN', 10) }),
+  quake:    move('LAND QUAKE', 'GROUND', 95, 100, 10, 'rocks', 'rumble', { dur: 1050 }),
+  gear:     move('GEAR GRIND', 'STEEL', 75, 95, 15, 'wheel', 'clang', L),
+  anvil:    move('BRONZE BELL', 'STEEL', 90, 100, 10, 'rocks', 'clang', { dur: 1000 }),
+  forge:    move('FORGE HAMMER', 'STEEL', 115, 85, 5, 'hit', 'clang', { ...L, dur: 1050 }),
+  polish:   move('IRON POLISH', 'STEEL', 0, 0, 15, 'veil', 'clang', own('def', 2)),
+  sneak:    move('SNEAK STRIKE', 'DARK', 40, 100, 30, 'shadow', 'swing', { ...L, first: true }),
+  inkbolt:  move('INK BOLT', 'DARK', 80, 100, 15, 'shots', 'eerie', foe('acc', -1, 20)),
+  lightsout:move('LIGHTS OUT', 'DARK', 115, 85, 5, 'shadow', 'growl', { dur: 1150 }),
+  venom:    move('VENOM MIST', 'DARK', 0, 90, 10, 'smoke', 'eerie', may('PSN')),
+  updraft:  move('UPDRAFT', 'FLYING', 0, 0, 20, 'wind', 'wind', own('spd', 2)),
+  kitecut:  move('KITE CUTTER', 'FLYING', 85, 100, 15, 'wind', 'slash', { crit: true }),
+  hive:     move('HIVE RUSH', 'BUG', 110, 85, 5, 'leaf', 'eerie', { ...L, dur: 1050 }),
+  mandible: move('MANDIBLE', 'BUG', 70, 100, 20, 'bite', 'slash', L),
+  charm:    move('SWEET SONG', 'FAIRY', 0, 75, 10, 'eyes', 'chirp', may('SLP')),
+  petal:    move('PETAL KISS', 'FAIRY', 40, 100, 25, 'leaf', 'chirp'),
+  moonbeam: move('MOONBEAM', 'FAIRY', 90, 100, 10, 'stream', 'chirp', { ...foe('spa', -1, 20), dur: 1050 }),
+  opera:    move('OPERA FINALE', 'FAIRY', 115, 85, 5, 'stream', 'chirp', { dur: 1150 }),
+  mist:     move('DRAGON MIST', 'DRAGON', 40, 100, 25, 'smoke', 'wind', may('PAR', 10)),
+  dclaw:    move('DRAGON CLAW', 'DRAGON', 75, 100, 15, 'slash', 'slash', L),
+  dpulse:   move('DRAGON PULSE', 'DRAGON', 90, 100, 10, 'stream', 'growl', { dur: 1000 }),
+  dance:    move('DRAGON DANCE', 'DRAGON', 0, 0, 15, 'veil', 'growl', { fx: { stat: 'atk', by: 1, self: true, also: 'spd' } }),
+  tempest:  move('TEMPEST FALL', 'DRAGON', 125, 85, 5, 'stream', 'growl', { dur: 1200 }),
+  think:    move('CLEAR MIND', 'NORMAL', 0, 0, 20, 'veil', 'heal', own('spa', 1)),
+  dawn:     move('FIRST DAWN', 'FAIRY', 130, 90, 5, 'stream', 'chirp', { dur: 1250 }),
+  feast:    move('ENDLESS FEAST', 'DARK', 125, 90, 5, 'bite', 'growl', { ...L, drain: .3, dur: 1150 }),
+  northsea: move('NORTH SEA', 'WATER', 125, 90, 5, 'wave', 'rumble', { dur: 1250 }),
+  sunrise:  move('LAST SUNSET', 'FIRE', 120, 90, 5, 'stream', 'fire', { ...may('BRN', 20), dur: 1200 }),
 };
+// A move is physical when the spirit rushes in or throws something solid. The rest use Special Attack.
+for (const v of Object.values(MOVES)) v.phys = !!v.lunge || ['hit', 'slash', 'bite', 'rocks', 'vine'].includes(v.anim);
 
 // Moves for each evolution line as [level, move]: a plain hit and a trick first, then its own element, then the big ones.
 // A spirit knows four at a time. A final form learns its signature move when it evolves.
@@ -81,14 +117,29 @@ const LEARN = {
   gnawbu: [[1, 'nip'], [1, 'growl'], [4, 'mud'], [8, 'dig'], [12, 'crack'], [17, 'skull'], [23, 'iron'], [28, 'chisel']],
   skipwatt: [[1, 'flick'], [1, 'wobble'], [5, 'static'], [9, 'splash'], [12, 'tingle'], [16, 'neonbolt'], [22, 'harbor'], [30, 'neon']],
 };
-const SIGNATURE = { pyromane: 'crown', tidewhisker: 'whisker', pandagrove: 'grove', skyspire: 'crane', sericrown: 'decree', longlume: 'wickfire', mangrohm: 'relay' };
-// s: [hp, attack, defense, speed]   rate: how easy it is to catch, next to a common one
+// Every other family learns from its types: [quick hit, trick, solid hit, strong hit, biggest hit]
+const POOL = { FIRE: ['spark', 'smoke', 'pinwheel', 'fountain', 'finale'], WATER: ['splash', 'veil', 'bubble', 'harbor', 'typhoon'], GRASS: ['leaf', 'pollen', 'thorn', 'bloom', 'banyan'], ELECTRIC: ['static', 'tingle', 'joltfang', 'neonbolt', 'neon'], GROUND: ['mud', 'dig', 'stomp', 'quake', 'chisel'], STEEL: ['iron', 'polish', 'gear', 'anvil', 'forge'], DARK: ['sneak', 'eerie', 'shade', 'inkbolt', 'lightsout'], FLYING: ['gust', 'updraft', 'slash', 'kitecut', 'dive'], BUG: ['snap', 'snare', 'mandible', 'swarm', 'hive'], FAIRY: ['petal', 'charm', 'glint', 'moonbeam', 'opera'], NORMAL: ['dash', 'focus', 'wild', 'slam', 'parade'], DRAGON: ['mist', 'dance', 'dclaw', 'dpulse', 'tempest'] };
+function lessons(line) {
+  const top = DEX[line[line.length - 1]], base = DEX[line[0]], a = base.t[0], b = top.t.find(t => t !== a) || (a === 'NORMAL' ? 'FLYING' : 'NORMAL'), A = POOL[a], C = POOL[b], n = line[0];
+  return [[1, ['claw', 'nip', 'flick'][n % 3]], [1, ['growl', 'stare', 'wobble'][n % 3]], [4, A[0]], [9, A[1]], [13, a === 'NORMAL' ? C[0] : 'dash'], [17, A[2]], [22, C[1]], [26, C[2]], [31, A[3]], [36, base.st[3] > base.st[1] ? 'think' : 'focus'], [41, C[3]], [48, A[4]], [55, C[4]]].filter(([, k], i, l) => l.findIndex(q => q[1] === k) === i);
+}
+const SIGNATURE = { fenglory: 'dawn', taotyrant: 'feast', xuantor: 'northsea',  pyromane: 'crown', tidewhisker: 'whisker', pandagrove: 'grove', skyspire: 'crane', sericrown: 'decree', longlume: 'wickfire', mangrohm: 'relay' };
+// Families with their own list keep growing late in the game too
+for (const [id, more] of Object.entries({ masquit: [[29, 'inkbolt'], [36, 'slam'], [44, 'lightsout']], chirpeak: [[36, 'kitecut'], [43, 'anvil']], mulbit: [[30, 'moonbeam'], [38, 'hive']], candelarva: [[33, 'hive'], [42, 'finale']], gnawbu: [[34, 'quake'], [42, 'forge']], skipwatt: [[38, 'typhoon']], flicklet: [[30, 'flamefist']], axolink: [[30, 'tidehit']], budbao: [[30, 'bloom']] })) LEARN[id].push(...more), LEARN[id].sort((a, b) => a[0] - b[0]);
+// s: [hp, attack, defense, speed, special attack, special defense]   rate: how easy it is to catch, next to a common one
 const SPECIES = {};
 DEX.forEach((d, i) => {
-  const [hp, atk, def, spa, spd, spe] = d.st, next = DEX[d.line[d.line.indexOf(i) + 1]], moves = LEARN[DEX[d.line[0]].id].map(m => m.slice());
-  SPECIES[d.id] = { name: d.name, types: d.t, s: [hp, Math.max(atk, spa), Math.round((def + spd) / 2), spe], rate: { Common: 1, Uncommon: .65, Rare: .35 }[d.rar], evo: next && [next.id, +next.evo.match(/Lv (\d+)/)[1]], moves, info: d.info };
+  const [hp, atk, def, spa, spd, spe] = d.st, next = DEX[d.line[d.line.indexOf(i) + 1]], moves = (LEARN[DEX[d.line[0]].id] || lessons(d.line)).map(m => m.slice());
+  SPECIES[d.id] = { name: d.name, types: d.t, s: [hp, atk, def, spe, spa, spd], rate: { Common: 1, Uncommon: .65, Rare: .35, Legend: .12 }[d.rar], evo: next && [next.id, +next.evo.match(/Lv (\d+)/)[1]], moves, info: d.info };
 });
-SPECIES.nian = { name: 'NIAN', types: ['FIRE', 'DARK'], s: [120, 86, 78, 62], rate: 0, moves: [[1, 'oldroar'], [1, 'stomp'], [1, 'redflame'], [1, 'midnight']], info: 'THE BEAST OF THE OLD YEAR. IT ONLY EVER WANTED AN INVITATION.' };
+SPECIES.nian.moves = [[1, 'oldroar'], [1, 'stomp'], [1, 'redflame'], [1, 'midnight']];
+
+// One ability for each main type. Very few spirits have the hidden one instead, which comes from their second type.
+const ABILITY = { FIRE: ['EMBER HEART', 'FIRE MOVES HIT HARDER WHEN HP IS LOW.'], WATER: ['RAIN DANCE', 'IT RAINS WHEN IT ENTERS THE BATTLE.'], GRASS: ['DEEP ROOTS', 'HEALS A LITTLE EACH TURN.'], ELECTRIC: ['STATIC FUR', 'TOUCHING IT CAN PARALYZE.'], GROUND: ['SAND ARMOR', 'TAKES LESS DAMAGE AT FULL HP.'], STEEL: ['IRON WILL', 'ITS DEFENSE CANNOT GO DOWN.'], FLYING: ['TAILWIND', 'SPEED GOES UP AFTER A KNOCKOUT.'], DARK: ['NIGHT EYES', 'NEVER MISSES AT NIGHT.'], FAIRY: ['LUCKY CHARM', 'CANNOT BE PUT TO SLEEP.'], BUG: ['QUICK SWARM', 'SPEED DOUBLES WHEN HURT.'], NORMAL: ['TOUGH SKIN', 'CRITICAL HITS DO NOT WORK ON IT.'], DRAGON: ['DRAGON AURA', "LOWERS THE FOE'S ATTACK."] };
+// Natures: [name, stat that goes up 10%, stat that goes down 10%], counted as in SPECIES.s
+const NATURES = [['EASYGOING', 0, 0], ['BRAVE', 1, 3], ['QUICK', 3, 2], ['CALM', 5, 1], ['CLEVER', 4, 1], ['STUBBORN', 2, 4], ['WILD', 1, 5], ['SHY', 3, 1], ['PROUD', 4, 3], ['STEADY', 2, 3]];
+const abilityOf = m => { const t = SPECIES[m.sp].types; return m.hid && t[1] ? t[1] : t[0]; };
+const has = (m, t) => abilityOf(m) === t;
 
 // bond: chance to catch a common spirit at full HP, and when it is almost worn out   heal: HP restored   revive: share of HP a fainted spirit wakes with
 const ITEMS = {
@@ -100,21 +151,38 @@ const ITEMS = {
   balm:     { name: 'LOTUS BALM', price: 110, info: 'FULL HP FOR ONE SPIRIT, AND CURES BURNS, POISON AND SO ON.', heal: 9999, cure: true },
   candy:    { name: 'GINGER CANDY', price: 60, info: 'WAKES A FAINTED SPIRIT AT HALF HP.', revive: .5 },
   ginseng:  { name: 'GINSENG ROOT', price: 130, info: 'WAKES A FAINTED SPIRIT AT FULL HP.', revive: 1 },
+  oil:      { name: 'SNAKE OIL', price: 20, info: 'CURES POISON.', fixes: 'PSN' },
+  aloe:     { name: 'ALOE GEL', price: 20, info: 'CURES BURNS.', fixes: 'BRN' },
+  limbs:    { name: 'LOOSE LIMBS TEA', price: 20, info: 'CURES PARALYSIS.', fixes: 'PAR' },
+  bell:     { name: 'ROOSTER BELL', price: 20, info: 'WAKES A SLEEPING SPIRIT.', fixes: 'SLP' },
+  dumpling: { name: 'POWER DUMPLING', price: 50, info: 'ATTACK UP FOR ONE BATTLE.', boost: 'atk' },
+  bun:      { name: 'STONE BUN', price: 50, info: 'DEFENSE UP FOR ONE BATTLE.', boost: 'def' },
+  // The rest are not for sale. You find them on your trip.
+  moon:     { name: 'MOON LANTERN', price: 0, info: 'IT NEVER FAILS. THERE IS ONLY ONE.', bond: [9, 9] },
+  moonstone:{ name: 'MOON STONE', price: 0, info: 'BUNMOON AND DUSKLET EVOLVE WITH IT.', stone: ['bunmoon', 'dusklet'] },
+  jadestone:{ name: 'JADE STONE', price: 0, info: 'KUMKIT AND ORCHIPOD EVOLVE WITH IT.', stone: ['kumkit', 'orchipod'] },
+  sparkstone:{ name: 'SPARK STONE', price: 0, info: 'PLUGECKO AND DRONIT EVOLVE WITH IT.', stone: ['plugecko', 'dronit'] },
+  pearlstone:{ name: 'PEARL STONE', price: 0, info: 'OYSTILE AND PINKLING EVOLVE WITH IT.', stone: ['oystile', 'pinkling'] },
+  tiger:    { name: 'TIGER CLAW', price: 0, info: 'HOLD IT: ATTACK MOVES HIT 10% HARDER.', hold: true },
+  shell:    { name: 'TURTLE SHELL', price: 0, info: 'HOLD IT: TAKES 10% LESS DAMAGE.', hold: true },
+  string:   { name: 'RED STRING', price: 0, info: 'HOLD IT: LIVES THROUGH ONE KNOCKOUT HIT EACH BATTLE.', hold: true },
+  coin:     { name: 'LUCKY COIN', price: 0, info: 'HOLD IT: DOUBLE YUAN AFTER A BATTLE.', hold: true },
 };
 
 const rnd = n => Math.floor(Math.random() * n);
-const maxHp = m => 12 + Math.floor(SPECIES[m.sp].s[0] * m.lv / 30);
-const stat = (m, i) => 4 + SPECIES[m.sp].s[i] * m.lv / 30;
+const maxHp = m => Math.floor((12 + SPECIES[m.sp].s[0] * m.lv / 30) * (m.big || 1));
+const stat = (m, i) => { const n = NATURES[m.nat || 0]; return (4 + SPECIES[m.sp].s[i] * m.lv / 30) * (n[1] === n[2] ? 1 : i === n[1] ? 1.1 : i === n[2] ? .9 : 1); };
 const xpNeed = lv => 8 + lv * lv;
 // The moves a spirit knows now: the newest four for its level, unless it has been taught otherwise
 function movesOf(m) { if (!m.mv) { const all = SPECIES[m.sp].moves.filter(x => x[0] <= m.lv).map(x => x[1]); if (SIGNATURE[m.sp]) all.push(SIGNATURE[m.sp]); m.mv = all.slice(-4); if (!m.mv.some(k => MOVES[k].pow)) m.mv[0] = all.filter(k => MOVES[k].pow).pop(); } return m.mv; }
 const ppOf = (m, k) => (m.pp && m.pp[k] !== undefined ? m.pp[k] : MOVES[k].pp);
-const nameOf = m => SPECIES[m.sp].name;
-function makeMon(sp, lv) { const m = { sp, lv, xp: 0, hp: 0 }; m.hp = maxHp(m); return m; }
+const nameOf = m => m.nick || SPECIES[m.sp].name;
+const MYTHS = ['nian', 'fenglory', 'taotyrant', 'xuantor'];
+function makeMon(sp, lv, more = {}) { const m = { sp, lv, xp: 0, hp: 0, nat: rnd(10), fr: 0, sex: MYTHS.includes(sp) ? '' : 'MF'[rnd(2)], ...more }; if (!Math.floor(Math.random() * 20)) m.hid = 1; m.hp = maxHp(m); return m; }
 const typeOf = m => SPECIES[m.sp].types.join('/');
 function matchup(el, types) { return types.reduce((x, k) => x * (STRONG[el].includes(k) ? 2 : WEAK[el].includes(k) ? .5 : 1), 1); }
 
 let G = null; // the save game
 function newGame() {
-  return { map: 'home', x: 7, y: 5, dir: 'down', party: [], yard: [], bag: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), money: 100, flags: {}, seen: {}, owned: {} };
+  return { map: 'home', x: 7, y: 5, rest: 'lantern', dir: 'down', party: [], yard: [], bag: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), money: 100, flags: {}, seen: {}, owned: {} };
 }

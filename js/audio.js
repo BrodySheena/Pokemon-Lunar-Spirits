@@ -28,10 +28,10 @@ const Sound = {
   cue() {
     if (this.deck && this.deck.name !== this.song) { const { s, g } = this.deck, t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .05); s.stop(t + .3); this.deck = null; }
     const name = this.song, m = MUSIC[name]; if (!this.ctx || !m || this.deck) return; if (!m.buffer) { this.decode(name).then(() => this.cue(), () => {}); return; }
-    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = m.buffer; s.loop = true; s.loopStart = m.from; s.loopEnd = m.to; g.gain.value = this.mute ? 0 : .5; s.connect(g).connect(this.ctx.destination); s.start(); this.deck = { name, s, g };
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = m.buffer; s.loop = true; s.loopStart = m.from; s.loopEnd = m.to; g.gain.value = this.mute || !SET.music ? 0 : .5; s.connect(g).connect(this.ctx.destination); s.start(); this.deck = { name, s, g };
   },
   tick() {
-    if (this.deck) this.deck.g.gain.setTargetAtTime(this.mute ? 0 : .5, this.ctx.currentTime, .03); if (MUSIC[this.song]) return;
+    if (this.deck) this.deck.g.gain.setTargetAtTime(this.mute || !SET.music ? 0 : .5, this.ctx.currentTime, .03); if (MUSIC[this.song] || !SET.music) return;
     const s = this.songs[this.song]; if (!s) return;
     const now = this.ctx.currentTime, len = 60 / s.bpm; if (this.next < now) this.next = now + .02;
     while (this.next < now + .15) {
@@ -44,7 +44,7 @@ const Sound = {
     }
   },
   sfx(n) {
-    if (!this.ctx) return; const t = this.ctx.currentTime;
+    if (!this.ctx || !SET.sound) return; const t = this.ctx.currentTime;
     if (n === 'thud') { this.noise(t, .16, .24, 900, 200, 'lowpass'); this.note(150, t, .14, .14, 'square', 45); }
     if (n === 'hitbig') { this.noise(t, .3, .32, 2400, 180, 'lowpass'); this.note(210, t, .24, .16, 'sawtooth', 38); this.note(90, t + .05, .25, .14, 'square', 30); }
     if (n === 'hitsmall') { this.noise(t, .09, .12, 700, 300, 'lowpass'); this.note(180, t, .08, .06, 'square', 110); }

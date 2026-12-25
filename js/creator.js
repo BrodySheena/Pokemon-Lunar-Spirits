@@ -63,24 +63,23 @@ const pressStart = () => new Promise(done => {
   const go = () => { closeModal(m); Sound.sfx('up'); done(); }, m = { draw(c) { drawStart(c, performance.now()); }, key(k) { if (k === 'ok') go(); }, click: go };
   modals.push(m);
 });
-// Main menu. Resolves to 'continue', 'new' or 'back'.
+// Main menu. Resolves to 'continue', 'new', 'load', 'settings', 'credits' or 'back'.
 const mainMenu = s => new Promise(done => {
-  RAW = (s && s.name) || '';
-  const list = s ? [{ id: 'continue', x: 40, y: 32, w: 240, h: 76 }, { id: 'new', x: 40, y: 114, w: 240, h: 26 }] : [{ id: 'new', x: 40, y: 72, w: 240, h: 30 }], back = { x: 10, y: 156, w: 52, h: 16 }, end = v => { closeModal(m); Sound.sfx('ok'); done(v); }, look = s && heroLook(s.hero || starterHero());
+  RAW = (s && s.name) || ''; const names = { new: 'NEW GAME', load: 'LOAD GAME', settings: 'SETTINGS', credits: 'CREDITS' }, y0 = s ? 112 : 66;
+  const list = [...(s ? [{ id: 'continue', x: 40, y: 28, w: 240, h: 78 }] : []), ...(s ? ['new', 'load', 'settings', 'credits'] : ['new', 'settings', 'credits']).map((id, i) => ({ id, x: s ? 40 + (i % 2) * 122 : 100, y: s ? y0 + (i >> 1) * 22 : y0 + i * 24, w: s ? 118 : 120, h: 20 }))], back = { x: 10, y: 160, w: 52, h: 16 }, end = v => { closeModal(m); Sound.sfx('ok'); done(v); }, look = s && { ...heroLook(s.hero || starterHero()), ...(s.dye ? { coat: s.dye } : {}) };
   const m = {
     i: 0,
     draw(c) {
       const t = performance.now(); backdrop(c, t, 'MAIN MENU', ''); label(c, 'Shenmon: Lunar Spirits', 310 - textW('Shenmon: Lunar Spirits'), 8, '#e9c9a8');
       list.forEach((b, i) => {
-        if (i === m.i) { c.fillStyle = '#ffc45c'; pxr(c, b.x - 1.75, b.y - 1.75, b.w + 3.5, b.h + 3.5, 5.5); } panel(c, b.x, b.y, b.w, b.h); if (i === m.i) arrow(c, b.x + 11, b.id === 'new' ? b.y + b.h / 2 - .5 : b.y + 12, 1.1, '#c23a46');
-        text(c, b.id === 'new' ? 'NEW GAME' : 'CONTINUE', b.x + 18, b.id === 'new' ? b.y + b.h / 2 - 5 : b.y + 7.5, GOLD, 1.5); if (b.id === 'new') return;
+        if (b.id !== 'continue') return button(c, b, names[b.id], i === m.i, b.id === 'new' ? 'red' : 'dark'); if (i === m.i) { c.fillStyle = '#ffc45c'; pxr(c, b.x - 1.75, b.y - 1.75, b.w + 3.5, b.h + 3.5, 5.5); } panel(c, b.x, b.y, b.w, b.h); if (i === m.i) arrow(c, b.x + 11, b.y + 12, 1.1, '#c23a46'); text(c, 'CONTINUE', b.x + 18, b.y + 7.5, GOLD, 1.5);
         c.fillStyle = '#e6dcc8'; c.fillRect(b.x + 10, b.y + 21, b.w - 20, .75); c.fillStyle = '#ece3d0'; pxr(c, b.x + 10, b.y + 26, 36, 44, 2.5); c.drawImage(personPic(look, 'down', 0), b.x + 16, b.y + 28, 24, 42);
-        [['PLAYER', s.name || HEROES[(s.hero || { who: 0 }).who].name], ['PLACE', (MAPS[s.map] || MAPS.town).name], ['SPIRIT DEX', `${Object.keys(s.owned).filter(k => k !== 'nian').length} / 23`], ['FLAMES', `${['w1', 'w2', 'w3'].filter(f => s.flags[f]).length} / 3`]].forEach(([a, v], n) => { text(c, a, b.x + 54, b.y + 26 + n * 11, '#d8b8b0'); text(c, v, b.x + 104, b.y + 26 + n * 11, '#ffffff'); });
-        s.party.slice(0, 3).forEach((p, n) => SPR[p.sp] && drawFit(c, p.sp, b.x + b.w - 42 + (n % 2 ? -26 : 0), b.y + 24 + (n > 1 ? 24 : 0), 24));
+        [['PLAYER', s.name || HEROES[(s.hero || { who: 0 }).who].name], ['PLACE', (MAPS[s.map] || MAPS.lantern).name], ['SPIRIT DEX', `${Object.keys(s.owned).length} / ${DEX.length}`], ['BADGES', `${[1, 2, 3, 4, 5, 6, 7, 8].filter(n => s.flags['b' + n]).length} / 8`]].forEach(([a, v], n) => { text(c, a, b.x + 54, b.y + 26 + n * 11, '#d8b8b0'); text(c, v, b.x + 104, b.y + 26 + n * 11, '#ffffff'); });
+        s.party.slice(0, 3).forEach((p, n) => SPR[p.sp] && drawFit(c, p.sp, b.x + b.w - 34, b.y + 3 + n * 24, 24));
       });
       button(c, back, 'BACK', inside(back, ...ptr), 'dark');
     },
-    key(k) { if (k === 'up' || k === 'down') { m.i = (m.i + 1) % list.length; Sound.sfx('ok'); } if (k === 'ok') end(list[m.i].id); if (k === 'back') end('back'); },
+    key(k) { const n = list.length, two = s && m.i > 0; if (k === 'down') m.i = two ? Math.min(n - 1, m.i + 2) : (m.i + 1) % n; if (k === 'up') m.i = two ? Math.max(0, m.i - 2) : (m.i + n - 1) % n; if (two && k === 'left' && m.i % 2 === 0) m.i--; if (two && k === 'right' && m.i % 2) m.i++; if (DIRS[k]) Sound.sfx('ok'); if (k === 'ok') end(list[m.i].id); if (k === 'back') end('back'); },
     over: (x, y) => [...list, back].some(b => inside(b, x, y)), move(x, y) { const i = list.findIndex(b => inside(b, x, y)); if (i >= 0) m.i = i; },
     click(x, y) { const b = list.find(b => inside(b, x, y)); if (b) end(b.id); else if (inside(back, x, y)) end('back'); },
   };

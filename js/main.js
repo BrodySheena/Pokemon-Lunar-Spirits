@@ -1,9 +1,16 @@
 const canvas = document.getElementById('game'), cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; cx.scale(4, 4); // drawn on a 320x180 grid, with 4x detail for the spirits
-const SAVE_KEY = 'lantern-bay-save-2';
 let mode = 'title', busy = false, held = [], step = null, stepCount = 0, banner = 0, last = 0, fin = null;
 
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; } }
-function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+// Two save slots and one that saves by itself whenever you walk somewhere new
+const SLOTS = ['1', '2', 'auto'], slotKey = k => `shenmon-slot-${k}`;
+function save(k = '1') { try { G.when = Date.now(); localStorage.setItem(slotKey(k), JSON.stringify(G)); return true; } catch (e) { return false; } }
+function load(k) { try { return JSON.parse(localStorage.getItem(slotKey(k))); } catch (e) { return null; } }
+function autosave() { if (SET.auto && G && G.party.length) save('auto'); }
+const newest = () => SLOTS.map(load).filter(Boolean).sort((a, b) => (b.when || 0) - (a.when || 0))[0] || null;
+// Games saved before the eight badges: keep the hero and the spirits, and pick up right after the first battle
+function oldSave() {
+  try { const s = JSON.parse(localStorage.getItem('lantern-bay-save-2')); if (!s || !s.party || SLOTS.some(load)) return; const f = s.flags || {}, keep = m => m.sp !== 'nian'; if (!s.party.filter(keep).length) return; Object.assign(s, { party: s.party.filter(keep), yard: (s.yard || []).filter(keep), map: 'lab', x: 8, y: 6, rest: 'lantern', when: Date.now(), flags: { intro: 1, gran: 1, told: 1, met: 1, hunt: 1, prof: 1, dex: 1, took: f.took || 'flicklet', rival: f.rival || 'axolink' } }); delete s.owned.nian; localStorage.setItem(slotKey('1'), JSON.stringify(s)); } catch (e) { /* no older game here */ }
+}
 async function run(fn) { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } }
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', KeyZ: 'ok', Enter: 'ok', Space: 'ok', KeyX: 'back', Escape: 'back' };
@@ -44,7 +51,7 @@ canvas.addEventListener('contextmenu', e => { e.preventDefault(); const m = moda
 // Finds a path to the clicked spot. People, signs and doors are walked up to, then used.
 function walkTo(px, py) {
   const tx = Math.floor(px / 16), ty = Math.floor(py / 16), M = map(); if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return;
-  const here = n => !(n.gone && n.gone()), b = buildingAt(tx, ty);
+  const here = n => !(n.gone && n.gone()), gate = doorUnder(px, py), b = buildingAt(tx, ty) || (gate && blocked(tx, ty) && !npcAt(tx, ty) && { door: 0, x: gate.x, y: gate.y - 1, h: 1, to: 1 });
   let who = npcAt(tx, ty) || M.npcs.find(n => here(n) && n.big && Math.abs(tx - n.x) <= 2 && ty >= n.y - 2 && ty <= n.y + 1);
   if (!who && tileAt(tx, ty) === 'k') who = M.npcs.find(n => n.y === ty - 1);
   const door = !who && b && { x: b.x + b.door, y: b.y + b.h - 1 }, use = !!(who || b || blocked(tx, ty)), goals = new Map();
@@ -70,22 +77,27 @@ function followRoute() {
 function tryMove(dir) {
   G.dir = dir; const [dx, dy] = DIRS[dir], x = G.x + dx, y = G.y + dy, b = buildingAt(x, y);
   if (b && b.to && dir === 'up' && x === b.x + b.door) { run(() => goInside(b)); return true; }
-  if (blocked(x, y)) return false;
+  const D = dir === 'up' && doorAt(G.x, G.y); if (D && blocked(x, y)) { run(() => enterDoor(D)); return true; }
+  if (blocked(x, y)) return false; if (G.surf && tileAt(x, y) !== 'W') G.surf = false;
   step = { t: 0, dx, dy }; G.x = x; G.y = y; return true;
 }
 
 async function startScreen() {
   mode = 'title'; Sound.play('town'); await pressStart();
   while (true) {
-    const s = load(), pick = await mainMenu(s); if (pick === 'back') return startScreen(); if (pick === 'continue') { G = s; break; }
-    if (s && await ask('START OVER? YOUR OLD SAVE STAYS UNTIL YOU SAVE AGAIN.', ['START OVER', 'GO BACK']) !== 0) continue;
+    const s = newest(), pick = await mainMenu(s); if (pick === 'back') return startScreen(); if (pick === 'continue') { G = s; break; }
+    if (pick === 'settings') { await settings(); continue; } if (pick === 'credits') { await say('SHENMON: LUNAR SPIRITS. A GAME BY BRODY SHEENA. DESIGNED, DRAWN AND PLAYED IN DENGHAI. FONT: JERSEY 10 BY SARAH CADIGAN-FRIED.'); continue; }
+    if (pick === 'load') { const k = await pickSlot('LOAD GAME'); if (k === null) continue; G = load(k); if (!G) continue; break; }
     let hero = null, name = null; do { hero = await createHero(hero); if (!hero) break; name = await pickName(hero); } while (!name); if (!hero) continue; G = newGame(); G.hero = hero; G.name = name; break;
   }
-  G.map = { teahouse: 'clinic', shop: 'store' }[G.map] || G.map; for (const k in ITEMS) G.bag[k] = G.bag[k] || 0;
-  const reach = () => { const q = [[17, 12]], seen = new Set(['17,12']); for (const [x, y] of q) for (const d in DIRS) { const a = x + DIRS[d][0], b = y + DIRS[d][1], k = `${a},${b}`; if (!seen.has(k) && !blocked(a, b)) { seen.add(k); q.push([a, b]); } } return seen.has(`${G.x},${G.y}`); };
-  if (blocked(G.x, G.y) || (G.map === 'town' && !reach()) || map().exits[`${G.x},${G.y}`]) Object.assign(G, map().indoor ? { x: +Object.keys(map().exits)[0].split(',')[0], y: map().h - 2 } : { map: 'town', x: 17, y: 12 }); // older saves can stand where furniture is now
-  LOOK.hero = heroLook(G.hero || starterHero()); RAW = myName(); lastGoal = ''; mode = 'world'; enter();
-  dropJin(); if (!G.party.length) run(async () => { if (!G.flags.intro) { G.flags.intro = 1; await legend(); await chapter(1, 'THE LANTERNS GO OUT'); if (!G.flags.gran) await say('GRANDMA: @ME! COME HERE A MOMENT, WILL YOU?'); } else await onArrive(); });
+  for (const k in ITEMS) G.bag[k] = G.bag[k] || 0; if (!MAPS[G.map]) Object.assign(G, { map: 'lantern', x: 25, y: 9, dir: 'down' });
+  if (blocked(G.x, G.y)) { const M = map(), d = M.doors && M.doors[0]; if (d) Object.assign(G, { x: d.x, y: d.y }); else [G.x, G.y] = M.enter || [+Object.keys(M.exits)[0].split(',')[0], M.h - 2]; }
+  LOOK.hero = heroLook(G.hero || starterHero()); if (G.dye) LOOK.hero = { ...LOOK.hero, coat: G.dye }; RAW = myName(); lastGoal = ''; if (map().pic) await picReady('g_' + map().pic); mode = 'world'; enter();
+  dropJin(); if (!G.party.length) run(async () => { if (!G.flags.intro) { G.flags.intro = 1; await legend(); await chapter(1, 'THE FIRST LANTERN'); if (!G.flags.gran) await say('GRANDMA: @ME! COME HERE A MOMENT, WILL YOU?'); } else await onArrive(); });
+}
+async function pickSlot(heading, saving) {
+  const L = saving ? ['1', '2'] : SLOTS.filter(load), when = s => { const m = Math.round((Date.now() - (s.when || 0)) / 60000); return m < 1 ? 'JUST NOW' : m < 60 ? `${m} MIN AGO` : m < 1440 ? `${Math.floor(m / 60)} H AGO` : `${Math.floor(m / 1440)} DAYS AGO`; };
+  const i = await choose(L.map(k => { const s = load(k); return `${k === 'auto' ? 'AUTO SAVE' : 'SLOT ' + k}: ${s ? `${(MAPS[s.map] || MAPS.lantern).name}, ${[1, 2, 3, 4, 5, 6, 7, 8].filter(n => s.flags['b' + n]).length} BADGES, ${when(s)}` : 'EMPTY'}`; }), { title: heading, x: 30, y: 60, w: 260 }); return i < 0 ? null : L[i];
 }
 // Going through doors: the door swings open, you walk through, and the view closes and opens around you.
 let doorway = null, shade = 0;
@@ -98,7 +110,7 @@ async function goInside(b) {
   doorway = null; [G.map, G.x, G.y] = b.to; G.y++; enter(); await Promise.all([tween(360, k => { shade = 1 - k; }), sleep(90).then(() => stroll('up', 320))]); await onArrive();
 }
 async function goTo([to, x, y, dir]) {
-  route = null; held = []; const out = map().indoor; if (out) Sound.sfx('door'); await tween(280, k => { shade = k; });
+  route = null; held = []; G.surf = false; const out = map().indoor; if (MAPS[to].pic) await picReady('g_' + to); if (out) Sound.sfx('door'); await tween(280, k => { shade = k; });
   Object.assign(G, { map: to, x, y, dir }); const b = out && buildingAt(x, y - 1); enter();
   if (b) { G.y--; doorway = { b, k: 1, way: 'out' }; await Promise.all([tween(320, k => { shade = 1 - k; }), sleep(110).then(() => stroll('down', 360))]); doorway.way = null; await tween(200, k => { doorway.k = 1 - k; }); doorway = null; }
   else await tween(320, k => { shade = 1 - k; });
@@ -137,7 +149,9 @@ async function interact() {
   const c = tileAt(x, y), note = map().signs && map().signs[`${x},${y}`], b = buildingAt(x, y);
   if (note) return say(note);
   if (b && b.shut && x === b.x + b.door) return say(b.shut);
-  if (c === 'G') return say(`THE BAY GATE IS SEALED. THREE KEEPER FLAMES WILL OPEN IT. YOU HAVE ${flames()}.`);
+  if (c === 'B') return say(padSign());
+  const D = G.dir === 'up' && doorAt(G.x, G.y); if (D) return enterDoor(D);
+  if (c === 'W' && !G.surf && G.party.length) return atWater(x, y);
   if (c === 'L') return say(G.flags.won ? 'THE LANTERN BURNS BRIGHT AND WARM.' : 'THE LANTERN FLICKERS WEAKLY.');
   if (c === 'K') return say('A LUCKY KUMQUAT TREE, COVERED IN TINY RED ENVELOPES.');
   if (c === '~' || c === 'W') return say('THE WATER IS CALM AND CLEAR.');
@@ -146,27 +160,37 @@ async function interact() {
 async function menu() {
   let i = 0;
   while (true) {
-    i = await choose(['PARTY', 'BAG', 'SPIRIT DEX', 'SAVE', 'CLOSE'], { y: 4, start: i, title: `${G.money} YUAN`, side: (_, c) => { const L = wrap(goal().s, 158); panel(c, 4, 4, 178, 54 + L.length * 10); c.drawImage(personPic(LOOK.hero, 'down', 0), 11, 13, 16, 28); text(c, myName(), 34, 13, '#ffffff', 1.5); text(c, `KEEPER FLAMES ${flames()}/3`, 34, 27, GOLD); text(c, 'GOAL', 12, 45, GOLD); L.forEach((l, i) => text(c, l, 12, 55 + i * 10, '#ffffff')); } });
-    if (i < 0 || i === 4) return;
-    if (i === 0) {
-      if (!G.party.length) { await say('NO SPIRITS YET.'); continue; }
-      const a = await pickMon(G.party, 'YOUR PARTY'); if (a < 0) continue;
-      if (a > 0 && await ask(`${nameOf(G.party[a])}: ${SPECIES[G.party[a].sp].info}`, ['PUT FIRST', 'BACK']) === 0) G.party.unshift(G.party.splice(a, 1)[0]);
-      else if (a === 0) await say(`${nameOf(G.party[0])}: ${SPECIES[G.party[0].sp].info}`);
-    }
-    if (i === 1) {
-      const ids = Object.keys(ITEMS), b = await choose(ids.map(k => `${ITEMS[k].name} X${G.bag[k]}`), { y: 4, title: 'BAG', side: (n, c) => { panel(c, 4, 4, 36, 36); c.drawImage(icon(ids[n]), 8.5, 8.5, 27, 27); } }); if (b < 0) continue;
-      if (ITEMS[ids[b]].bond || !G.bag[ids[b]] || !G.party.length) await say(ITEMS[ids[b]].info); else await useItem(ids[b]);
-    }
+    const L = ['PARTY', 'BAG', 'SPIRIT DEX', 'SAVE', 'SETTINGS', 'MAIN MENU', 'CLOSE'];
+    i = await choose(L, { y: 4, start: i, title: `${G.money} YUAN`, side: (_, c) => trainerCard(c) });
+    if (i < 0 || i === 6) return;
+    if (i === 0) await partyMenu(); if (i === 1) await bagMenu();
     if (i === 2) { if (G.flags.dex) await openDex(); else await say('YOU DO NOT HAVE A SPIRIT DEX YET. PROFESSOR BONSAI MIGHT HAVE ONE FOR YOU.'); }
-    if (i === 3) { const ok = save(); Sound.sfx(ok ? 'up' : 'no'); await say(ok ? 'GAME SAVED.' : 'THIS BROWSER BLOCKED SAVING.'); }
+    if (i === 3) { const k = await pickSlot('SAVE GAME', true); if (k === null) continue; if (load(k) && await ask(`WRITE OVER SLOT ${k}?`, ['YES', 'NO']) !== 0) continue; const ok = save(k); Sound.sfx(ok ? 'up' : 'no'); await say(ok ? 'GAME SAVED.' : 'THIS BROWSER BLOCKED SAVING.'); }
+    if (i === 4) await settings();
+    if (i === 5 && await ask('GO BACK TO THE MAIN MENU? ANYTHING YOU HAVE NOT SAVED IS LOST.', ['GO BACK', 'KEEP PLAYING']) === 0) { setTimeout(startScreen, 0); mode = 'title'; return; }
   }
 }
-async function ending() {
-  fin = true; Sound.play('town'); await sleep(1500);
-  await say('AT MIDNIGHT, EVERY LANTERN IN SHENZHEN LIT AT ONCE.');
-  await say('HAPPY NEW YEAR! THANK YOU FOR PLAYING SHENMON: LUNAR SPIRITS. YOU CAN KEEP EXPLORING AND FILL YOUR SPIRIT DEX.');
-  fin = false; Object.assign(G, { map: 'town', x: 17, y: 12, dir: 'down' }); enter();
+// The trainer card: who you are, your goal and your eight badges
+function trainerCard(c) {
+  const L = wrap(goal().s, 158), h = 92 + L.length * 10; panel(c, 4, 4, 178, h); c.drawImage(personPic(LOOK.hero, 'down', 0), 11, 13, 16, 28); text(c, myName(), 34, 13, '#ffffff', 1.5); text(c, `SPIRIT DEX ${Object.keys(G.owned).length}/${DEX.length}`, 34, 27, GOLD); const q = `${Math.floor((G.time || 0) / 3600000)} H ${Math.floor((G.time || 0) / 60000) % 60} MIN`; text(c, q, 172 - textW(q), 27, CREAM);
+  for (let i = 0; i < 8; i++) { const X = 12 + i * 20.4, p = wpic('badge' + i); c.fillStyle = '#e4d8c2'; pxe(c, X + 9, 54, 9, 9); if (G.flags['b' + (i + 1)] && p.naturalWidth) c.drawImage(p, X, 45, 18, 18); else { c.fillStyle = '#d0c2a8'; pxe(c, X + 9, 54, 6, 6); } } text(c, `BADGES ${badges()}/8`, 12, 67, CREAM);
+  text(c, 'GOAL', 12, 80, GOLD); L.forEach((l, i) => text(c, l, 12, 90 + i * 10, '#ffffff'));
+}
+async function partyMenu() {
+  while (true) {
+    if (!G.party.length) return say('NO SPIRITS YET.'); const a = await pickMon(G.party, 'YOUR PARTY'); if (a < 0) return; const m = G.party[a], A = ABILITY[abilityOf(m)];
+    const L = [...(a ? ['PUT FIRST'] : []), 'ABOUT', ...(m.hold ? ['TAKE ITEM'] : []), 'BACK'], p = L[await ask(`${nameOf(m)}: ${SPECIES[m.sp].info}`, L)];
+    if (p === 'PUT FIRST') G.party.unshift(G.party.splice(a, 1)[0]); if (p === 'TAKE ITEM') { G.bag[m.hold]++; await say(`YOU TOOK THE ${ITEMS[m.hold].name} BACK.`); m.hold = null; }
+    if (p === 'ABOUT') { const n = NATURES[m.nat || 0], S = ['', 'ATTACK', 'DEFENSE', 'SPEED', 'SP. ATTACK', 'SP. DEFENSE']; await say(`NATURE: ${n[0]}. ${n[1] === n[2] ? 'NO CHANGE.' : `${S[n[1]]} UP, ${S[n[2]]} DOWN.`}`); await say(`${m.hid ? 'HIDDEN ABILITY' : 'ABILITY'}: ${A[0]}. ${A[1]}`); await say(`FRIENDSHIP: ${(m.fr || 0) >= 200 ? 'BEST FRIENDS. IT WOULD DO ANYTHING FOR YOU.' : (m.fr || 0) >= 80 ? 'GOOD FRIENDS. IT WALKS A LITTLE CLOSER EVERY DAY.' : 'STILL GETTING TO KNOW YOU.'}${m.hold ? ` IT HOLDS A ${ITEMS[m.hold].name}.` : ''}`); }
+  }
+}
+async function bagMenu() {
+  while (true) {
+    const ids = Object.keys(ITEMS).filter(k => G.bag[k]), keys = [...(G.flags.rod ? ['FISHING ROD'] : []), ...(G.flags.mask ? ['BONE MASK'] : []), ...(G.flags.ticket ? ['GOLD TICKET'] : [])]; if (!ids.length && !keys.length) return say('YOUR BAG IS EMPTY. THE SPIRIT STORE SELLS LANTERN BALLS AND MEDICINE.');
+    const b = await choose([...ids.map(k => `${ITEMS[k].name} X${G.bag[k]}`), ...keys], { y: 4, title: 'BAG', side: (n, c) => { if (!ids[n]) return; panel(c, 4, 4, 150, 62); c.drawImage(icon(ids[n]), 9, 9, 27, 27); wrap(ITEMS[ids[n]].info, 104).forEach((l, q) => text(c, l, 42, 11 + q * 10, '#ffffff')); } }); if (b < 0) return;
+    if (!ids[b]) { await say({ 'FISHING ROD': 'FACE ANY WATER TO CAST IT.', 'BONE MASK': 'IT SMELLS OF COLD CANDLES. IT OPENS THE LIFT UNDER SAIL TOWER.', 'GOLD TICKET': 'ROC CITY STADIUM. TONIGHT.' }[keys[b - ids.length]]); continue; }
+    if (ITEMS[ids[b]].bond || ITEMS[ids[b]].boost || !G.party.length) await say(ITEMS[ids[b]].boost ? 'SAVE IT FOR A BATTLE.' : ITEMS[ids[b]].info); else { await useItem(ids[b]); await evolutions(); }
+  }
 }
 
 function spotted() {
@@ -177,20 +201,21 @@ function spotted() {
   });
 }
 function arrive() {
-  const ex = map().exits[`${G.x},${G.y}`];
+  const ex = map().exits[`${G.x},${G.y}`], need = map().gates && map().gates[`${G.x},${G.y}`], no = ex && need && gateShut(need); if (no) return run(async () => { held = []; route = null; await say(no); await stroll(OPP[G.dir]); });
+  if (stepCount % 60 === 0) G.party.forEach(m => { m.fr = Math.min(255, (m.fr || 0) + 1); });
+  const it = (map().items || []).find(q => q.x === G.x && q.y === G.y && !G.flags['i-' + q.id]); if (it) { held = []; route = null; return run(() => pickUp(it)); }
   if (ex && G.map === 'home' && !G.party.length && !G.flags.gran) return run(async () => { held = []; route = null; await say('GRANDMA: NOT SO FAST! COME AND TALK TO ME FIRST.'); await stroll('up'); });
   if (ex) return run(() => goTo(ex));
+  if (map().gym && PADS.some(([x, y]) => x === G.x && y === G.y)) run(stepPad);
   const n = spotted(); if (n) { held = []; route = null; return run(async () => { n.alert = 700; Sound.sfx('meet'); await sleep(700); await trainerFight(n); }); }
-  const e = map().enc;
-  if (e && tileAt(G.x, G.y) === '"' && Math.random() < e.rate) {
-    held = []; route = null; const lv = e.lv[0] + rnd(e.lv[1] - e.lv[0] + 1), wet = e.wet && [-3, -2, -1, 0, 1, 2, 3].some(a => [-3, -2, -1, 0, 1, 2, 3].some(b => tileAt(G.x + a, G.y + b) === 'W')), list = wet ? e.wet : e.list; // water types live by the water
-    run(async () => { if (await battle([makeMon(list[rnd(list.length)], lv)]) === 'lose') await blackout(); });
-  }
+  const e = map().enc; if (!e || !G.party.length) return; const grass = tileAt(G.x, G.y) === '"', sea = G.surf, close = roam.find(r => r.x === G.x && r.y === G.y);
+  if (close) { held = []; route = null; return run(() => meet(close.m, close)); }
+  if (Math.random() < (grass ? .07 : sea ? .06 : e.all ? .035 : 0)) { held = []; route = null; run(() => meet(wildMon(e, sea))); }
 }
 let spare = 0; // time left over from the last step, so walking never stutters between tiles
 function update(dt) {
   if (mode !== 'world') return; if (!B && !fin) watchGoal(dt); banner = Math.max(0, banner - dt);
-  map().npcs.forEach(n => { if (n.alert) n.alert = Math.max(0, n.alert - dt); });
+  if (G) G.time = (G.time || 0) + dt; updateRoam(dt); map().npcs.forEach(n => { if (n.alert) n.alert = Math.max(0, n.alert - dt); });
   if (step) { step.t += dt / (step.ms || (fast || (pressed && route) ? 142 : 285)); if (step.t >= 1) { const s = step; spare = step.t - 1; step = null; stepCount++; if (s.done) s.done(); else arrive(); } }
   if (mark && (mark.t -= dt) <= 0) mark = null;
   if (!step && canWalk()) { if (held[0]) tryMove(held[0]); else if (route) followRoute(); if (step && spare) step.t = Math.min(.5, spare); } spare = 0;
@@ -203,23 +228,23 @@ function drawWorld(c, t) {
   const half = v => Math.round(v * 2) / 2; let ox = half(cam(px, m.w * 16, 320)), oy = half(cam(py, m.h * 16, 180));
   if (shake) { ox += Math.round(Math.sin(t / 23) * 2.4); oy += Math.round(Math.cos(t / 31) * 1.8); }
   camera = { x: ox, y: oy }; c.fillStyle = '#0d0818'; c.fillRect(0, 0, 320, 180);
-  if (m.day) drawGround(c, m, ox, oy, t); else if (m.indoor) { if (!PROP.tree) { buildProps(); buildNature(); } if (!PROP['room-bench']) buildRoomProps(); if (!m.ground) m.ground = paintRoom(m); c.drawImage(m.ground, -ox, -oy, m.w * 16, m.h * 16); } else for (let y = Math.max(0, oy >> 4); y < m.h && y * 16 < oy + 180; y++) for (let x = Math.max(0, ox >> 4); x < m.w && x * 16 < ox + 320; x++) drawTile(c, tileAt(x, y), x * 16 - ox, y * 16 - oy, t);
+  if (m.pic || m.room) drawPlace(c, m, ox, oy, t); else if (m.indoor) { if (!PROP.tree) { buildProps(); buildNature(); } if (!PROP['room-bench']) buildRoomProps(); if (!m.ground) m.ground = paintRoom(m); c.drawImage(m.ground, -ox, -oy, m.w * 16, m.h * 16); } else for (let y = Math.max(0, oy >> 4); y < m.h && y * 16 < oy + 180; y++) for (let x = Math.max(0, ox >> 4); x < m.w && x * 16 < ox + 320; x++) drawTile(c, tileAt(x, y), x * 16 - ox, y * 16 - oy, t);
   const list = m.b.map(b => ({ y: (b.y + b.h - 1) * 16, f: () => { const a = b.art && PROP[b.art]; if (a) c.drawImage(a.cv, (b.x + b.door) * 16 + 8 - b.mid - ox, (b.y + b.h) * 16 + (b.drop || 0) - a.h - oy, a.w, a.h); else c.drawImage(b.pic, b.x * 16 - ox - 6, b.y * 16 - oy - 16, b.pic.width / 2, b.pic.height / 2); if (b.note) drawNote(c, (b.x + b.door) * 16 + 5 - ox, (b.y + b.h) * 16 - b.note - oy); if (doorway && doorway.b === b) drawDoorway(c, ox, oy); } }));
-  if (m.P) list.push(...mapProps(c, m, ox, oy));
+  if (m.objs) list.push(...placeThings(c, m, ox, oy, t)); else if (m.P) list.push(...mapProps(c, m, ox, oy));
   for (const n of m.npcs) if (!(n.gone && n.gone())) list.push({ y: n.y * 16, f: () => {
     const x = n.x * 16 - ox, y = n.y * 16 - oy;
-    if (n.big) return drawMon(c, n.big, 'l', x - 10, y + 30 + Math.round(Math.sin(t / 700)));
+    if (n.hide) return; if (n.big) return drawMon(c, n.big, 'l', x + 8, y + 20 + Math.round(Math.sin(t / 700) * 2));
     drawPerson(c, x + half(n.ox || 0), y + half(n.oy || 0), n.dir, n.fr || 0, n.look); if (n.alert) { panel(c, x + 2.5, y - 26, 11, 13); text(c, '!', x + 7, y - 22, '#c23a46'); }
   } });
   list.push({ y: py + 1, f: () => {
-    const x = half(px) - ox, y = half(py) - oy; if (doorway && doorway.way) c.globalAlpha = doorway.way === 'in' ? step ? Math.min(1, 2 - step.t * 2) : 0 : step ? Math.min(1, step.t * 2.5) : 0; drawPerson(c, x, y, G.dir, step ? 1 + Math.floor((stepCount % 2 + Math.min(.999, step.t)) * 4) : 0, LOOK.hero); c.globalAlpha = 1;
-    if (!step && tileAt(G.x, G.y) === '"') c.drawImage(PROP.tallgrass.cv, 0, 10, 36, 18, x - 1, y + 8, 18, 9);
+    const x = half(px) - ox, y = half(py) - oy; if (doorway && doorway.way) c.globalAlpha = doorway.way === 'in' ? step ? Math.min(1, 2 - step.t * 2) : 0 : step ? Math.min(1, step.t * 2.5) : 0; if (G.surf) { const r = G.party.find(q => SPECIES[q.sp].types.includes('WATER')); if (r) { const i = picOf(r)[G.dir === 'left' ? 'l' : 'r'], z = Math.min(34 / i.width, 26 / i.height), b = Math.sin(t / 300); c.fillStyle = 'rgba(220,245,255,.5)'; pxe(c, x + 8, y + 15, 17, 4); c.drawImage(i, x + 8 - i.width * z / 2, y + 17 + b - i.height * z, i.width * z, i.height * z); c.drawImage(personPic(LOOK.hero, G.dir, 0), 0, 0, 32, 44, x, y - 20 + b, 16, 22); } } else drawPerson(c, x, y, G.dir, step ? 1 + Math.floor((stepCount % 2 + Math.min(.999, step.t)) * 4) : 0, LOOK.hero); c.globalAlpha = 1;
+    if (!step && tileAt(G.x, G.y) === '"') { const [p, sx, sy, sw, sh, w, h] = WORLD.at.tallgrass; c.drawImage(wpic('a' + p), sx, sy + (sh >> 1), sw, sh >> 1, x + 8 - w / 2, y + 17 - h / 2, w, h / 2); }
   } });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
-  if (m.day) { drawWildlife(c, m, ox, oy, t, px, py); drawAir(c, m, ox, oy, t); } if (m.indoor) roomLife(c, m, ox, oy, t);
+  if (m.pic) drawLight(c, m, ox, oy, t, px, py); if (m.indoor && !m.room) roomLife(c, m, ox, oy, t);
   if (omen) drawOmen(c, 16);
   if (shade > 0) drawShade(c, px - ox + 8, py - oy + 4);
-  if (!m.indoor && !m.day) {
+  if (!m.indoor && !m.pic) {
     const lit = G.flags.won ? .3 : .14; c.fillStyle = 'rgba(30,10,70,.2)'; c.fillRect(0, 0, 320, 180); c.globalCompositeOperation = 'lighter';
     m.t.forEach((row, y) => row.forEach((ch, x) => { if (ch !== 'L') return; const X = x * 16 - ox + 8, Y = y * 16 - oy + 5; for (const r of [34, 24, 13]) { c.fillStyle = `rgba(255,120,40,${lit * (.8 + Math.sin(t / 300 + x) * .2)})`; pxe(c, X, Y, r, r); } }));
     c.globalCompositeOperation = 'source-over';
@@ -232,8 +257,8 @@ function drawWorld(c, t) {
 }
 function frame(t) {
   const dt = Math.min(50, t - last); last = t; update(dt);
-  if (mode === 'title') drawTitle(cx, t); else if (fin) { drawSkyline(cx, 180, t * 1.6); drawMon(cx, 'nian', 'r', 210, 140); drawPerson(cx, 108, 114, 'right', 0, LOOK.hero); } else if (B) drawBattle(cx, dt, t); else drawWorld(cx, t);
+  if (mode === 'title') drawTitle(cx, t); else if (B) drawBattle(cx, dt, t); else drawWorld(cx, t);
   drawWipe(cx); if (B && shade > 0) { cx.fillStyle = `rgba(13,8,24,${Math.round(shade * 6) / 6})`; cx.fillRect(0, 0, 320, 180); }
   modals.slice().forEach(m => m.draw(cx, dt)); requestAnimationFrame(frame);
 }
-Promise.all([artReady, logoReady]).then(() => { startScreen(); requestAnimationFrame(frame); });
+Promise.all([artReady, logoReady]).then(() => { oldSave(); startScreen(); requestAnimationFrame(frame); });

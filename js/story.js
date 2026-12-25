@@ -143,19 +143,17 @@ function ceremony() {
 const face2 = (a, b) => { a.dir = b.x > a.x ? 'right' : b.x < a.x ? 'left' : b.y > a.y ? 'down' : 'up'; };
 // Runs after you walk into a new place
 async function onArrive() {
-  const F = G.flags;
-  if (G.party.length) { dropJin(); if (G.map === 'park' && !F.c2) { F.c2 = 1; if (!F.w1) await chapter(2, 'THE THREE KEEPERS'); } if (G.map === 'bay' && !F.c3) { F.c3 = 1; if (!F.won) await chapter(3, 'THE BEAST AT THE BAY'); } return; }
-  if (G.map === 'town' && F.gran && !F.met) {
-    F.met = 1; const j = addJin('town', 14, 9, 'left'); j.alert = 700; Sound.sfx('meet'); await sleep(500); await npcWalk(j, Array(6).fill('left'), 170); G.dir = 'down'; j.dir = 'up'; if (G.x > j.x) { j.dir = 'right'; }
-    await npcWalk(j, G.y === 8 && j.x === 8 ? ['up'] : [], 170); face2(j, G); G.dir = OPP[j.dir];
+  const F = G.flags, id = G.map; if (MAPS[id].pic) F['v-' + id] = 1; if (id.startsWith('clinic@')) G.rest = id.split('@')[1]; if (G.party.length) { dropJin(); await storyScene(id); return autosave(); }
+  if (id === 'lantern' && F.gran && !F.met) {
+    F.met = 1; const j = addJin(id, G.x + 7, G.y + 1, 'left'); j.alert = 700; Sound.sfx('meet'); await sleep(500); await npcWalk(j, Array(6).fill('left'), 170); await npcWalk(j, ['up'], 170); j.dir = 'left'; G.dir = 'right';
     await say('JIN: @ME? HE SENT YOU A LETTER TOO? PROFESSOR BONSAI IS HANDING OUT SPIRIT LANTERNS TONIGHT. I ASSUMED IT WAS ONLY FOR ME.'); await say('JIN: I HAVE NEVER LOST AT ANYTHING, YOU KNOW. TRY TO KEEP UP. LAST ONE TO THE LAB IS A SOGGY DUMPLING!');
-    await npcWalk(j, ['down', ...Array(9).fill('right'), 'up'], 130); Sound.sfx('door'); dropJin(); return;
+    await npcWalk(j, ['down', ...Array(11).fill('right')], 120); dropJin(); return;
   }
-  if (G.map === 'lab') {
+  if (id === 'lab') {
     if (F.prof) return;
     if (F.hunt) { addJin('lab', 9, 5, 'left', () => say('JIN: DID YOU FIND HIM? CHECK THE PAVILION, OUT ON THE LAKE!')); return; }
     F.met = 1; const j = addJin('lab', 9, 5, 'up', () => say('JIN: DID YOU FIND HIM? CHECK THE PAVILION, OUT ON THE LAKE!')); for (let i = 0; i < 4 && G.y > 6; i++) await stroll('up', 270); await sleep(150); face2(j, G);
-    await say('JIN: THE LANTERNS ARE HERE, BUT NO PROFESSOR! NOBODY KEEPS ME WAITING.'); await say('WEI: SORRY, YOU TWO. HE RAN OUT WHEN THE LAKE LANTERNS DIED. HE SHOULD STILL BE AT THE PAVILION, OUT ON THE WATER.'); await say('JIN: I WILL STAY AND GUARD THE LANTERNS. SOMEBODY IMPORTANT HAS TO. GO AND FETCH HIM, @ME!'); F.hunt = 1;
+    await say('JIN: THE LANTERNS ARE HERE, BUT NO PROFESSOR! NOBODY KEEPS ME WAITING.'); await say('WEI: SORRY, YOU TWO. HE RAN OUT WHEN THE LAKE LANTERNS DIED. HE SHOULD STILL BE OUT ON THE LAKE DECK.'); await say('JIN: I WILL STAY AND GUARD THE LANTERNS. SOMEBODY IMPORTANT HAS TO. GO AND FETCH HIM, @ME!'); F.hunt = 1;
   }
 }
 async function pavilion(n) {
@@ -173,8 +171,8 @@ async function firstSpirit() {
   const r = await battle([makeMon(his, 4)], { name: 'JIN', look: RIVAL }); healAll();
   await say(r === 'win' ? 'JIN: I... LOST? I DO NOT LOSE. THAT DID NOT COUNT. IT WAS THE LIGHTING IN HERE.' : 'JIN: STILL UNDEFEATED. DO NOT FEEL BAD. YOU LASTED LONGER THAN MOST.'); await say('JIN: I AM GOING ON AHEAD. NEXT TIME I WILL NOT GO EASY ON YOU, @ME!');
   await npcWalk(j, ['right', 'down', 'down', 'left', 'down'].filter((d, n) => n !== 0 && n !== 3), 170); Sound.sfx('door'); dropJin(); G.dir = 'up';
-  G.flags.dex = 1; G.bag.envelope += 8; G.bag.tea += 3; await say('PROFESSOR BONSAI: YOU TWO MAKE A LOVELY RACKET. NIAN WOULD HATE IT. HERE, TAKE THESE.'); Sound.sfx('up'); await say('YOU GOT THE SPIRIT DEX, 8 LANTERN BALLS AND 3 HERBAL TEAS!');
-  await say('PROFESSOR BONSAI: THE DEX FILLS IN AS YOU MEET SPIRITS. THROW A LANTERN BALL AT A TIRED WILD ONE TO CATCH IT.'); await say('PROFESSOR BONSAI: THREE LANTERN KEEPERS IN LYCHEE PARK STILL HOLD LIVING FLAMES. EARN ALL THREE, AND THE BAY GATE WILL OPEN. THAT IS WHERE NIAN WENT.'); await say('PROFESSOR BONSAI: THE PARK IS PAST THE MARKET, TO THE EAST. HAPPY NEW YEAR, @ME. LET US MAKE SURE THERE IS ONE.');
+  G.flags.dex = 1; G.bag.tea += 3; G.bag.envelope += 5; await say('PROFESSOR BONSAI: YOU TWO MAKE A LOVELY RACKET. HERE, TAKE THESE.'); Sound.sfx('up'); await say('YOU GOT THE SPIRIT DEX, 5 LANTERN BALLS AND 3 HERBAL TEAS!');
+  await say('PROFESSOR BONSAI: THE DEX FILLS IN AS YOU MEET SPIRITS. THROW A LANTERN BALL AT A TIRED WILD ONE TO CATCH IT.'); await say('PROFESSOR BONSAI: WAIT. DO YOU HEAR THAT? THE WHOLE VILLAGE JUST WENT QUIET.'); autosave();
 }
 function drawOmen(c, dt) {
   omen.t += dt; const t = omen.t, a = Math.min(.66, t / 700, (5250 - t) / 500); c.fillStyle = `rgba(8,6,34,${Math.max(0, Math.round(a * 12) / 12)})`; c.fillRect(0, 0, 320, 180);

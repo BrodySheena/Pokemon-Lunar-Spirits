@@ -10,7 +10,7 @@ function title(s) {
 let NAMES = null;
 function sentence(s) {
   if (!isCaps(s)) return s;
-  if (!NAMES) { const L = [...DEX.map(d => d.name), ...Object.values(MOVES).map(m => m.name), ...Object.values(ITEMS).map(i => i.name + 'S'), ...Object.values(ITEMS).map(i => i.name), 'PROFESSOR BONSAI', 'BONSAI LAB', 'PROFESSOR', 'GRANDMA', 'NIAN', 'SHENZHEN', 'LANTERN VILLAGE', 'LYCHEE PARK', 'SPIRIT DEX', 'BAY GATE', "NEW YEAR'S EVE", 'NEW YEAR', 'KEEPER MEI', 'KEEPER BO', 'KEEPER DRUM', 'DIVER JUN', 'SHENMON: LUNAR SPIRITS', 'SPIRIT CLINIC', 'SPIRIT STORE', 'NURSE LIN', 'SHOPKEEPER', 'JIN', 'WEI', 'HP', 'XP', 'PP', 'THE DEX'].sort((a, b) => b.length - a.length); NAMES = new RegExp('\\b(' + L.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'); }
+  if (!NAMES) { const L = [...DEX.map(d => d.name), ...Object.values(MOVES).map(m => m.name), ...Object.values(ITEMS).map(i => i.name + 'S'), ...Object.values(ITEMS).map(i => i.name), 'PROFESSOR BONSAI', 'BONSAI LAB', 'PROFESSOR', 'GRANDMA', 'NIAN', 'SHENZHEN', 'LANTERN VILLAGE', 'LYCHEE PARK', 'SPIRIT DEX', 'BAY GATE', "NEW YEAR'S EVE", 'NEW YEAR', 'KEEPER MEI', 'KEEPER BO', 'KEEPER DRUM', 'DIVER JUN', 'SHENMON: LUNAR SPIRITS', 'SPIRIT CLINIC', 'SPIRIT STORE', 'NURSE LIN', 'SHOPKEEPER', 'JIN', 'WEI', ...Object.values(MAPS).filter(m => m.pic).map(m => m.name), ...GYMS.flatMap(g => [g.who, g.badge, g.hall]), ...ELITE.map(e => e.who), 'ELITE FOUR', 'ZHEN', 'DIRECTOR YE', 'YE', 'TEAM MIDNIGHT', 'GREAT LANTERN', 'DENGHAI', 'SAIL TOWER', 'MOON PEAK', 'TEACLOUD', 'ROUNDWALL', 'SILKWOOD', 'SALTWIND PORT', 'BAMBOO VALLEY', 'SKY BRIDGE', 'MOVE GRANDMA', 'GOLD TICKET', 'BONE MASK', 'BRODY SHEENA', 'SARAH CADIGAN-FRIED', 'JERSEY', 'HP', 'XP', 'PP', 'THE DEX'].sort((a, b) => b.length - a.length); NAMES = new RegExp('\\b(' + L.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'); }
   const keep = []; let v = s.replace(NAMES, m => { keep.push(m === 'THE DEX' ? 'the Dex' : title(m)); return `\u0001${keep.length - 1}\u0002`; }).toLowerCase();
   v = v.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i]).replace(/(^|[.!?:]\s+|\n)([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\bi\b(?=$|['\s,.!?])/g, 'I'); return v.replace(/@me/gi, () => myName());
 }
@@ -34,7 +34,7 @@ function pxr(c, x, y, w, h, r) { const q = v => Math.round(v * 2) / 2, X = q(x),
 function pxe(c, x, y, a, b, d = b > 10 ? 2 : .5) { const q = v => Math.round(v / d) * d; for (let j = -b + d / 2; j < b; j += d) { const k = q(a * Math.sqrt(Math.max(0, 1 - j * j / (b * b)))); if (k) c.fillRect(q(x) - k, q(y + j), k * 2, d); } }
 const DARK = { '#ffffff': '#2b2738', '#fbeed2': '#4b4458', '#ffc94a': '#b83240', '#d8b8b0': '#5d566a' };
 function text(c, s, x, y, col = '#ffffff', z = 1) { const k = DARK[col.toLowerCase()] || (parseInt(col.slice(1, 3), 16) + parseInt(col.slice(3, 5), 16) + parseInt(col.slice(5, 7), 16) > 380 ? mix(col, '#2a1a30', .45) : col); label(c, s, x, y, k, z, '#dcd4c6'); }
-const TYPE_CHIP = { FIRE: '#e2552e', WATER: '#3a86d8', GRASS: '#45a04a', NORMAL: '#98876c', DARK: '#6a5488', FLYING: '#6f96d0', STEEL: '#7d8aa4', BUG: '#8a9c2c', FAIRY: '#d670a4', GROUND: '#b07c34', ELECTRIC: '#d8a414' };
+const TYPE_CHIP = { FIRE: '#e2552e', WATER: '#3a86d8', GRASS: '#45a04a', NORMAL: '#98876c', DARK: '#6a5488', FLYING: '#6f96d0', STEEL: '#7d8aa4', BUG: '#8a9c2c', FAIRY: '#d670a4', GROUND: '#b07c34', ELECTRIC: '#d8a414', DRAGON: '#5a4ad0' };
 function chips(c, types, right, y) { for (const t of [...types].reverse()) { const w = textW(t) + 7; c.fillStyle = mix(TYPE_CHIP[t], '#1c1028', .4); pxr(c, right - w, y, w, 9, 2); c.fillStyle = TYPE_CHIP[t]; pxr(c, right - w + .5, y + .5, w - 1, 7.5, 1.5); label(c, t, right - w + 3.5, y + 1.5, '#ffffff', 1, 'rgba(20,10,30,.4)'); right -= w + 2; } }
 
 // ---- Boxes and buttons ----
@@ -81,10 +81,10 @@ function faceSpeaker(who) {
 }
 function say(str) {
   return new Promise(done => {
-    const [who, body] = splitName(str), lines = wrap(body, 286 / BIG); faceSpeaker(who); const m = {
+    const [who, body] = splitName(str), Z = SET.big ? 2 : 1.25, lines = wrap(body, 286 / (SET.big ? 2 : BIG)); faceSpeaker(who); const m = {
       at: 0, page: 0,
       draw(c, dt) {
-        const show = lines.slice(m.page, m.page + 2), full = show.join('').length; m.at = Math.min(full, m.at + dt * .05); m.full = m.at >= full; dialog(c, show, who, m.at);
+        const show = lines.slice(m.page, m.page + 2), full = show.join('').length; m.at = Math.min(full, m.at + dt * TEXT_SPEED[SET.text]); m.full = m.at >= full; dialog(c, show, who, m.at, Z);
         if (m.full) { const y = 168 + Math.sin(performance.now() / 160) * 1; c.fillStyle = '#c23a46'; for (let i = 0; i < 4; i++) c.fillRect(301 + i, Math.round(y) + i, 7 - i * 2, 1); }
       },
       key(k) {
@@ -144,14 +144,17 @@ function bar(c, x, y, w, frac, col) {
   x = Math.round(x); y = Math.round(y); const f = Math.round((w - 2) * Math.max(0, Math.min(1, frac)) * 2) / 2; c.fillStyle = '#1f0f26'; c.fillRect(x + 1, y, w - 2, 5); c.fillRect(x, y + 1, w, 3); c.fillStyle = '#54344c'; c.fillRect(x + 1, y + 1, w - 2, 3);
   c.fillStyle = col; c.fillRect(x + 1, y + 1, f, 3); c.fillStyle = mix(col, '#ffffff', .5); c.fillRect(x + 1, y + 1, f, 1); c.fillStyle = mix(col, '#1a0a28', .3); c.fillRect(x + 1, y + 3, f, 1);
 }
+// Boy, girl, shiny
+function sexMark(c, m, x, y) { if (m.sex) { const k = m.sex === 'M' ? '#3b74b8' : '#d8508a'; c.fillStyle = k; pxe(c, x + 3, y + 3, 2.5, 2.5); c.fillStyle = '#fdfaf3'; pxe(c, x + 3, y + 3, 1.5, 1.5); c.fillStyle = k; if (m.sex === 'M') { c.fillRect(x + 5, y, 2.5, .75); c.fillRect(x + 6.75, y, .75, 2.5); c.fillRect(x + 5, y + 1, 1, 1); } else { c.fillRect(x + 2.6, y + 5.5, .8, 3); c.fillRect(x + 1.5, y + 6.5, 3, .8); } x += 10; } if (m.sh) { c.fillStyle = '#e8a010'; c.fillRect(x, y + 3, 7, 1); c.fillRect(x + 3, y, 1, 7); c.fillRect(x + 2, y + 2, 3, 3); } }
 const hpColor = f => f > .5 ? '#6fd36a' : f > .22 ? GOLD : '#ff5a48';
 function monCard(c, m, x = 4, y = 4) {
   if (!m) return; const s = SPECIES[m.sp];
-  panel(c, x, y, 150, 128); drawFit(c, m.sp, x + 7, y + 8, 38);
-  text(c, s.name, x + 50, y + 10, '#ffffff'); text(c, 'LV ' + m.lv + (m.st ? '  ' + m.st : ''), x + 50, y + 20, GOLD); chips(c, s.types, x + 143, y + 18);
+  panel(c, x, y, 150, 128); drawFit(c, m.sh ? (shinyOf(m.sp), m.sp + '*') : m.sp, x + 7, y + 8, 38);
+  text(c, nameOf(m), x + 50, y + 10, '#ffffff'); sexMark(c, m, x + 54 + textW(nameOf(m)), y + 10); text(c, 'LV ' + m.lv + (m.st ? '  ' + m.st : ''), x + 50, y + 20, GOLD); chips(c, s.types, x + 143, y + 18);
   bar(c, x + 50, y + 30, 90, m.hp / maxHp(m), hpColor(m.hp / maxHp(m))); text(c, `HP ${m.hp}/${maxHp(m)}`, x + 50, y + 37, CREAM);
-  text(c, `ATK ${stat(m, 1) | 0}  DEF ${stat(m, 2) | 0}  SPD ${stat(m, 3) | 0}`, x + 10, y + 51, CREAM); text(c, `XP ${m.xp}/${xpNeed(m.lv)}`, x + 10, y + 61, CREAM);
-  movesOf(m).forEach((k, i) => { const v = MOVES[k]; text(c, v.name, x + 10, y + 75 + i * 10, TYPE_CHIP[v.el]); const p = `${ppOf(m, k)}/${v.pp}`; text(c, p, x + 142 - textW(p), y + 75 + i * 10, CREAM); });
+  [['ATK', 1], ['DEF', 2], ['SPD', 3]].forEach(([n, i], q) => text(c, `${n} ${stat(m, i) | 0}`, x + 10 + q * 45, y + 50, CREAM)); [['SP. A', 4], ['SP. D', 5]].forEach(([n, i], q) => text(c, `${n} ${stat(m, i) | 0}`, x + 10 + q * 45, y + 59, CREAM)); text(c, `XP ${Math.floor(m.xp / xpNeed(m.lv) * 100)}%`, x + 100, y + 59, CREAM);
+  text(c, `${NATURES[m.nat || 0][0]}, ${ABILITY[abilityOf(m)][0]}`, x + 10, y + 69, GOLD);
+  movesOf(m).forEach((k, i) => { const v = MOVES[k]; text(c, v.name, x + 10, y + 81 + i * 9.5, TYPE_CHIP[v.el]); const p = `${ppOf(m, k)}/${v.pp}`; text(c, p, x + 142 - textW(p), y + 81 + i * 9.5, CREAM); });
 }
 const monLabel = m => `${nameOf(m)} LV${m.lv}${m.hp <= 0 ? ' (OUT)' : ''}`;
 const pickMon = (list, title, opts = {}) => choose(list.map(monLabel), { title, y: 4, side: (i, c) => monCard(c, list[i]), ...opts });
